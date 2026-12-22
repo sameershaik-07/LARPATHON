@@ -12,6 +12,7 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 | Problem statement extraction | ✅ `pdftotext -layout "LARPATHON Problem Statement.pdf" -` (1 page) |
 | Reference repo study | ✅ `sameershaik-07/NIMBUS_HACKATHON_2.0` cloned; doc conventions mirrored |
 | Documentation set | ✅ Complete (this file included) |
+| Public repo + docs push | ✅ `sameershaik-07/LARPATHON` (public, created 12:15 PM IST) — `main` @ `6957f70` |
 | Scaffold / implementation | ⬜ Not started — begin at build-plan Task 1 |
 | Vercel deploy | ⬜ Pending |
 | Demo video / Devpost | ⬜ Pending (copy ready in `docs/DEMO.md`) |
@@ -37,6 +38,9 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 | 2026-12-22 | GitHub API + `git ls-remote` for reference repo | ✅ reachable, public, HEAD `03d33b7` |
 | 2026-12-22 | Cloned reference repo, read README/AGENTS/PRD/SRS/DEMO/DESIGN/AUDIT/ACCESS + superpowers spec & plan | ✅ conventions identified |
 | 2026-12-22 | Cross-checked PDF/guide constraints against doc set | ✅ F1–F4, B1–B5 mapped in `docs/HACKATHON_GUIDE.md` |
+| 2026-12-22 | Secret scan (`ghp_`/`github_pat_`/`sk-`/`AIza`), `.gitignore` + `.env.example` (names only) | ✅ no credential-like strings, no `.env` files |
+| 2026-12-22 | HTTPS git auth via `~/.config/gh/larpathon-git-credential.sh` (helper fixed; token never printed) | ✅ `git push --dry-run` + real push succeeded |
+| 2026-12-22 | Push doc set to `sameershaik-07/LARPATHON` `main` (conventional commit `docs:`) | ✅ 18 files, commit `6957f70`, remote HEAD matches local |
 | — | `npm run typecheck` / `npm test` / `npm run build` | ⬜ no code yet |
 | — | Offline / rate-limit / `/api/ai` 200 checks | ⬜ pending deploy, see `docs/BACKEND_AUDIT.md` §3 |
 
