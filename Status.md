@@ -54,6 +54,7 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 | 2026-12-22 | Scaffold Vite 8.4 + React 19.3 + Tailwind 4.3 into existing repo; added `api/ai.ts` + tests | ✅ `npm run typecheck` clean, `npm test` 50 passed, `npm run build` clean, `npm run lint` clean (2 warnings fixed) |
 | 2026-12-22 | Vercel link + production deploy | ✅ project `tabstorm` created, GitHub auto-deploy connected, `https://tabstorm.vercel.app` live |
 | 2026-12-22 | Live smoke test (Playwright CLI, real browser) | ✅ Start Screen 3 lines + big Play, `/api/ai` 200 fallback (no key), no console errors, 360 px no h-scroll, 48 px touch targets, offline mid-game runs with no freeze, GameOver + Play Again works |
+| 2026-12-22 | UI pass: dynamic score pops, bar glow, entrance fade, responsive HUD, combo re-animation, narrow-card tag, safe-area padding | ✅ typecheck + 50 tests + build + lint clean; live smoke 0 console errors on desktop + mobile |
 | — | `npm run typecheck` / `npm test` / `npm run build` | ✅ 50/50 tests, clean typecheck and build |
 | — | Offline / rate-limit / `/api/ai` 200 checks | ⬜ pending deploy, see `docs/BACKEND_AUDIT.md` §3 |
 
