@@ -4,6 +4,8 @@ Read this before touching any code. Companion docs: `docs/PRD.md` (what), `docs/
 `docs/superpowers/plans/2026-12-22-tabstorm-build.md` (build order).
 Mechanics guardrails: `.opencode/skills/tabstorm-rules/SKILL.md`.
 
+For any game-development task, load the `router` skill first and follow the skill it points to.
+
 ## 1. What this is
 
 A 90-second browser arcade game for **LARPATHON 2026** ("Turn Your Real Problem Into a Playable
@@ -120,11 +122,32 @@ docs/superpowers/specs/      short design spec
 docs/superpowers/plans/      task-by-task build plan
 ```
 
-## 8. OpenCode tooling
+## 8. OpenCode tooling (installed 2026-12-22)
 
 This doc set mirrors the `NIMBUS_HACKATHON_2.0` repository's documentation conventions
 (PRD/SRS/DEMO/AUDIT/ACCESS + DESIGN/Status/CHANGELOG/CONTRIBUTING + superpowers specs & plans).
-Useful skills from that repo when building: `.agents/skills/game-jam`, `prototype-fast`, `game-feel`,
-`game-ui-ux`, `audio-design`, `frontend-design`, `vercel-react-best-practices`,
-`web-design-guidelines`, plus `.opencode/skills/tabstorm-rules` here for mechanics guardrails.
-`opencode.json` MCP wiring (Context7 / Playwright) is optional — no MCP is required to build or play.
+
+| Need | Installed | Notes |
+|---|---|---|
+| Game-dev skills | `.agents/skills/` (17): `router`, `game-loop`, `game-jam`, `prototype-fast`, `web-game-playtest`, `game-feel`, `game-ui-ux`, `audio-design`, `input-systems`, `physics-tuning`, `performance-optimization`, `game-docs`, `card-game` + `frontend-design`, `webapp-testing`, `web-design-guidelines`, `deploy-to-vercel` | installed with `npx -y skills@1.12.1 add … -a opencode -y`; pinned in `skills-lock.json`; restore with `npx -y skills@1.12.1 install` |
+| Mechanics guardrails | `.opencode/skills/tabstorm-rules/SKILL.md` | authored here, committed |
+| Browser automation | `playwright-cli` 0.1.27 + skill `.claude/skills/playwright-cli/` + Chromium/FFmpeg in `~/.cache/ms-playwright` | `playwright-cli install --skills` wrote to `.claude/skills` (OpenCode discovers it); uses `google-chrome` by default |
+| deploy smoke / web playtest | `vercel` CLI 69.7.0 at `~/.local/bin/vercel` (logged in as `sameer004shaik-9996`) | `vercel link`, `vercel dev`, `vercel env add GEMINI_API_KEY`, `vercel --prod`; Vercel plugin `vercel-cli`/`env-vars` skills available |
+| Vercel plugin | `github:vercel/vercel-plugin` in `~/.config/opencode/opencode.json` | `opencode plugin list` shows it; telemetry off with `VERCEL_PLUGIN_TELEMETRY=off` |
+| MCPs (project `opencode.json`) | `context7`, `gemini-docs`, `vercel`, `github`, `chrome-devtools` (+ global `browse`, `rea`, `sonarqube`, `opencode_console`) | verify with `opencode mcp list` |
+
+MCP auth gotchas (state at install time):
+- `github` uses `Authorization: Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}` with
+  `X-MCP-Toolsets: context,repos`. The var is exported from `~/.bashrc` by reading
+  `~/.config/gh/larpathon.pat`. The already-running OpenCode server predates that export, so GitHub
+  MCP shows `failed: Authorization header is badly formatted` until OpenCode is restarted from a
+  fresh shell. If missing, `export GITHUB_PERSONAL_ACCESS_TOKEN="$(cat ~/.config/gh/larpathon.pat)"`.
+- `vercel` MCP needs interactive OAuth: run `opencode mcp auth vercel` (or `/mcps` → vercel → sign in)
+  in the OpenCode TUI. Until then it reports `needs authentication`; the `vercel` CLI works regardless.
+- `chrome-devtools` runs `npx -y chrome-devtools-mcp@latest --no-usage-statistics`; it needs Chrome
+  (`/usr/bin/google-chrome` present).
+- Pin the skills CLI: `npx -y skills@latest` currently resolves to a missing `1.12.2` tarball (404);
+  use `skills@1.12.1`.
+
+No MCP or skill is required to build or play the game — they only speed up docs lookup, browser
+testing, and deploys.

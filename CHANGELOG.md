@@ -6,6 +6,35 @@ Dates are in IST; the hackathon runs 11:45 AM–6:00 PM IST, Dec 22 2026.
 
 ## [Unreleased]
 
+### Changed — 2026-12-22 (docs reconciled with live upstream docs)
+
+- Stack pins updated across SRS §2, README, AGENTS, build plan, guide, CONTRIBUTING: Vite 8.4,
+  React 19.3, TypeScript ~7.1 (template default), Tailwind 4.3 via `@tailwindcss/vite`, Vitest 5.1,
+  `typecheck` = `tsc -b` (solution-style project references).
+- SRS §7, build plan Task 9, BACKEND_AUDIT: `api/ai.ts` is now a Vercel standalone function using
+  `export default { async fetch(request: Request): Promise<Response> }`; Gemini calls the
+  Interactions API (`/v1beta/interactions`, `x-goog-api-key`, `Api-Revision: 2026-05-20`,
+  `response_format: {type:"text", mime_type:"application/json", schema}`) and parses
+  `steps[type=model_output].content[type=text].text`; OpenRouter variant documented; `validate()`
+  must enforce `minLength`/`maxLength` because Gemini does not.
+- Build plan Task 1: repo already exists (`sameershaik-07/LARPATHON`), so scaffold Vite in a temp
+  dir and copy template files in instead of `npm create vite@latest .` in place.
+
+### Added — 2026-12-22 (tooling, skills, MCPs)
+
+- `.agents/skills/` (17 project skills) + `skills-lock.json` v2 via `npx -y skills@1.12.1 add`:
+  13 gamedev skills (router, game-loop, game-jam, prototype-fast, web-game-playtest, game-feel,
+  game-ui-ux, audio-design, input-systems, physics-tuning, performance-optimization, game-docs,
+  card-game), `frontend-design`, `webapp-testing`, `web-design-guidelines`, `deploy-to-vercel`.
+- `.claude/skills/playwright-cli/` from `playwright-cli install --skills`; `.gitignore` now ignores
+  `.playwright-cli/`.
+- `opencode.json`: project MCP servers `context7`, `gemini-docs`, `vercel`, `github` (PAT via
+  `{env:GITHUB_PERSONAL_ACCESS_TOKEN}`, toolsets `context,repos`), `chrome-devtools`.
+- AGENTS.md §8 rewritten with installed tooling + auth gotchas; `router` line added.
+- Installed outside the repo: Vercel CLI 69.7.0 (`~/.local/bin/vercel`), Playwright CLI 0.1.27 +
+  Chromium/FFmpeg, `github:vercel/vercel-plugin` (global OpenCode config), `~/.bashrc` export of
+  `GITHUB_PERSONAL_ACCESS_TOKEN` read from `~/.config/gh/larpathon.pat`.
+
 ### Added — 2026-12-22 (documentation set, pre-build)
 
 - `docs/HACKATHON_GUIDE.md` — condensed, verified problem statement + frontend/backend/deploy

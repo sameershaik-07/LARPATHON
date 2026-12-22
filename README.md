@@ -415,8 +415,18 @@ docs/                          PRD SRS DEMO BACKEND_AUDIT API_KEYS HACKATHON_GUI
 docs/superpowers/specs/        design spec
 docs/superpowers/plans/        task-by-task build plan
 .opencode/skills/tabstorm-rules/SKILL.md  mechanics guardrails for agents
+.agents/skills/ skills-lock.json          17 installed agent skills (game-dev + UI + deploy)
+.claude/skills/playwright-cli/            Playwright CLI skill (browser playtests, video)
+opencode.json                              project MCP servers (context7, gemini-docs, vercel, github, chrome-devtools)
 AGENTS.md DESIGN.md Status.md CHANGELOG.md CONTRIBUTING.md README.md
 ```
+
+### Agent tooling (installed 2026-12-22)
+
+`vercel` CLI 69.7.0 (logged in) · `playwright-cli` 0.1.27 + Chromium · Vercel plugin
+(`opencode plugin list`) · project skills (`npx -y skills@1.12.1 list`) · MCPs
+(`opencode mcp list`; finish GitHub/Vercel auth per `AGENTS.md` §8). The game itself needs none of
+these at runtime — they only accelerate docs lookup, browser playtests, and deploys.
 
 ## Documentation
 
