@@ -76,11 +76,11 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
   const outcome = hud.outcome ?? 'almost'
   const headline =
     outcome === 'shipped' ? 'Shipped it!' : outcome === 'burnout' ? 'Burnout' : 'Almost shipped'
-  const color = outcome === 'shipped' ? '#A3E635' : outcome === 'burnout' ? '#FB7185' : '#FBBF24'
+  const color = outcome === 'shipped' ? '#34D399' : outcome === 'burnout' ? '#FF5C7A' : '#FBBF24'
 
   return (
     <section
-      className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-[#070B14]/90 px-4 py-6 backdrop-blur-sm"
+      className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-[#050816]/90 px-4 py-6 backdrop-blur-sm"
       aria-label="Game over"
     >
       <div className="rise-in w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900/85 p-5 text-center shadow-2xl shadow-black/50 sm:p-6">
@@ -108,7 +108,7 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
             </div>
           </div>
           {isNewBest && (
-            <span className="pulse-soft mb-2 rounded-full border border-lime-400/60 bg-lime-400/10 px-2 py-1 font-hud text-[10px] font-bold tracking-wider text-lime-300 uppercase">
+            <span className="pulse-soft mb-2 rounded-full border border-emerald-400/60 bg-emerald-400/10 px-2 py-1 font-hud text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
               new best
             </span>
           )}
@@ -118,18 +118,18 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Stat label="Task" value={`${Math.floor(hud.progress)}%`} accent="#A3E635" />
+          <Stat label="Task" value={`${Math.floor(hud.progress)}%`} accent="#34D399" />
           <Stat label="Best combo" value={`x${hud.bestStreak}`} accent="#FBBF24" />
           <Stat label="Time in flow" value={`${Math.floor(hud.flowSeconds)}s`} accent="#22D3EE" />
           <Stat label="Handled" value={String(hud.handled)} />
-          <Stat label="Missed" value={String(hud.missed)} accent={hud.missed > 0 ? '#FB7185' : undefined} />
+          <Stat label="Missed" value={String(hud.missed)} accent={hud.missed > 0 ? '#FF5C7A' : undefined} />
           <Stat label="Debt left" value={String(hud.debtCount)} />
         </div>
 
         <FocusReport hud={hud} />
 
         {newAchievements.length > 0 && (
-          <p className="mt-3 font-hud text-[11px] tracking-wider text-lime-300 uppercase">
+          <p className="mt-3 font-hud text-[11px] tracking-wider text-emerald-300 uppercase">
             Unlocked: {newAchievements
               .map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.title ?? id)
               .join(' · ')}
@@ -144,12 +144,12 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
                 key={a.id}
                 className={`rounded-lg border px-2 py-1.5 text-left transition ${
                   done
-                    ? 'border-lime-400/40 bg-lime-400/10'
+                    ? 'border-emerald-400/40 bg-emerald-400/10'
                     : 'border-white/5 bg-slate-950/40 opacity-45'
                 }`}
                 title={a.description}
               >
-                <div className={`font-hud text-[9px] font-bold tracking-wider uppercase ${done ? 'text-lime-300' : 'text-slate-500'}`}>
+                <div className={`font-hud text-[9px] font-bold tracking-wider uppercase ${done ? 'text-emerald-300' : 'text-slate-500'}`}>
                   {a.title}
                 </div>
                 <div className="text-[10px] leading-tight text-slate-400">{a.description}</div>
@@ -162,7 +162,7 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
           <button
             type="button"
             onClick={onRetry}
-            className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-lime-400 px-6 py-3 text-lg font-black tracking-wide text-slate-950 shadow-[0_0_36px_rgba(163,230,53,0.28)] transition hover:bg-lime-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lime-200 active:scale-[0.98]"
+            className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-lg font-black tracking-wide text-slate-950 shadow-[0_0_36px_rgba(52,211,153,0.28)] transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-200 active:scale-[0.98]"
           >
             <span aria-hidden="true">↻</span> PLAY AGAIN
           </button>

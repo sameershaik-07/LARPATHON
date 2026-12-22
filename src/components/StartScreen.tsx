@@ -35,10 +35,10 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource, settings,
 
   return (
     <section
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#070B14] px-4 py-6 text-center sm:gap-5"
+      className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#050816] px-4 py-6 text-center sm:gap-5"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 50% 0%, rgba(34,211,238,0.14), transparent 55%), radial-gradient(circle at 50% 100%, rgba(163,230,53,0.08), transparent 50%)',
+          'radial-gradient(circle at 50% 0%, rgba(34,211,238,0.14), transparent 55%), radial-gradient(circle at 50% 100%, rgba(52,211,153,0.08), transparent 50%)',
       }}
       aria-label="TABSTORM start screen"
     >
@@ -47,7 +47,7 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource, settings,
           LARPATHON 2026 · Notification overload, playable
         </p>
         <h1
-          className="bg-gradient-to-br from-cyan-300 via-cyan-400 to-lime-300 bg-clip-text font-hud text-5xl font-black tracking-tighter text-transparent sm:text-7xl"
+          className="bg-gradient-to-br from-cyan-300 via-cyan-400 to-emerald-300 bg-clip-text font-hud text-5xl font-black tracking-tighter text-transparent sm:text-7xl"
           style={{ textShadow: '0 0 46px rgba(34,211,238,0.28)' }}
         >
           TABSTORM
@@ -74,7 +74,7 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource, settings,
           </li>
           <li>
             Keep <span className="text-cyan-300">Focus</span> above zero and ship the{' '}
-            <span className="text-lime-300">Task</span> bar before 90 seconds run out
+            <span className="text-emerald-300">Task</span> bar before 90 seconds run out
           </li>
         </ol>
       </div>

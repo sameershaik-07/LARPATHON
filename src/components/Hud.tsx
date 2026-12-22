@@ -54,13 +54,13 @@ function Bar({
 }
 
 export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudProps) {
-  const focusColor = hud.focus < 30 ? '#FB7185' : '#22D3EE'
+  const focusColor = hud.focus < 30 ? '#FF5C7A' : '#22D3EE'
   const shieldReady = hud.shieldCharges > 0 && hud.shieldCooldownLeft <= 0 && !hud.shieldActive
   const comboHot = hud.combo >= 5
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-white/5 bg-[#070B14]/95 backdrop-blur-sm"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-white/5 bg-[#050816]/95 backdrop-blur-sm"
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-2 py-2 sm:gap-x-5 sm:px-4 sm:py-2.5">
@@ -75,7 +75,7 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
           label="TASK"
           value={hud.progress}
           display={`${Math.floor(hud.progress)}%`}
-          color="#A3E635"
+          color="#34D399"
         />
       </div>
 
@@ -87,7 +87,7 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
           W{hud.wave}
         </span>
         {coop && (
-          <span className="rounded border border-lime-400/40 bg-lime-400/10 px-1.5 py-0.5 font-hud text-[10px] text-lime-300">
+          <span className="rounded border border-emerald-400/40 bg-emerald-400/10 px-1.5 py-0.5 font-hud text-[10px] text-emerald-300">
             CO-OP
           </span>
         )}

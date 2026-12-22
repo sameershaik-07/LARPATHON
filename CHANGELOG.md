@@ -6,6 +6,11 @@ Dates are in IST; the hackathon runs 11:45 AM–6:00 PM IST, Dec 22 2026.
 
 ## [Unreleased]
 
+### Added — 2026-12-22 (Focus Storm color redesign)
+
+- Replaced the palette with a Focus Storm theme: deep focus-night background, electric cyan focus, mint progress, amber urgency, coral danger, violet snooze debt.
+- Updated canvas, HUD, Start/Game Over screens, share card, and global CSS to use the new palette.
+
 ### Added — 2026-12-22 (remaining upgrades batch 2)
 
 - Adaptive AI Director: calm/normal/intense pressure scaling based on focus, misses, and combo.

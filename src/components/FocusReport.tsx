@@ -61,9 +61,9 @@ export function FocusReport({ hud }: FocusReportProps) {
         </svg>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="Lowest focus" value={String(lowest)} accent={lowest < 30 ? '#FB7185' : undefined} />
+        <Stat label="Lowest focus" value={String(lowest)} accent={lowest < 30 ? '#FF5C7A' : undefined} />
         <Stat label="Avg focus" value={String(avg)} />
-        <Stat label="Peak focus" value={String(highest)} accent="#A3E635" />
+        <Stat label="Peak focus" value={String(highest)} accent="#34D399" />
         <Stat label="Context switches" value={String(hud.contextSwitches)} />
         <Stat label="DND uses" value={String(hud.dndUses)} />
         <Stat label="Debt returned" value={String(hud.debtReturned)} />

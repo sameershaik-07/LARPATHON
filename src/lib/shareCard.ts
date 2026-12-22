@@ -24,7 +24,7 @@ export async function shareScoreCard(data: ShareCardData): Promise<'shared' | 'd
 
   // Background
   const grad = ctx.createLinearGradient(0, 0, 1200, 630)
-  grad.addColorStop(0, '#070B14')
+  grad.addColorStop(0, '#050816')
   grad.addColorStop(1, '#0F172A')
   ctx.fillStyle = grad
   ctx.fillRect(0, 0, 1200, 630)
@@ -46,7 +46,7 @@ export async function shareScoreCard(data: ShareCardData): Promise<'shared' | 'd
   ctx.fillText('DEEP WORK SCORE', 80, 360)
 
   // Outcome
-  ctx.fillStyle = data.outcome === 'shipped' ? '#A3E635' : data.outcome === 'burnout' ? '#FB7185' : '#FBBF24'
+  ctx.fillStyle = data.outcome === 'shipped' ? '#34D399' : data.outcome === 'burnout' ? '#FF5C7A' : '#FBBF24'
   ctx.font = 'bold 40px monospace'
   ctx.fillText(outcomeLabel(data.outcome), 80, 430)
 

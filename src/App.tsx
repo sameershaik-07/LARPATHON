@@ -148,7 +148,7 @@ export default function App() {
           case 'landed':
             errorTone()
             fxShake(ev.priority === 'must-handle' || ev.isDebt ? 6 : 3.5)
-            fxBurst(ev.lane, '#FB7185', 6)
+            fxBurst(ev.lane, '#FF5C7A', 6)
             announce(
               settings.screenReader
                 ? `A ${ev.priority}${ev.isDebt ? ' snoozed' : ''} notification landed. Focus draining.`
@@ -277,7 +277,7 @@ export default function App() {
         case 'dismiss-miss':
           errorTone()
           fxShake(6)
-          fxBurst(ev.lane, '#FB7185')
+          fxBurst(ev.lane, '#FF5C7A')
           announce('Missed a must-handle ping. Focus drained.')
           break
         case 'do-now':
@@ -289,13 +289,13 @@ export default function App() {
         case 'do-now-waste':
           errorTone()
           fxShake(4)
-          fxBurst(ev.lane, '#FB7185', 6)
+          fxBurst(ev.lane, '#FF5C7A', 6)
           announce('You did now on noise. Focus wasted.')
           break
         case 'defer':
           deferTone()
-          fxBurst(ev.lane, '#94A3B8', 5)
-          fxScorePop(ev.lane, `+${ev.points}`, '#94A3B8')
+          fxBurst(ev.lane, '#A78BFA', 5)
+          fxScorePop(ev.lane, `+${ev.points}`, '#A78BFA')
           break
         case 'debt-warn':
           break
@@ -470,7 +470,7 @@ export default function App() {
   )
 
   return (
-    <main className={`relative h-dvh w-full overflow-hidden bg-[#070B14] text-slate-100 select-none ${settings.colorblind ? 'colorblind' : ''}`}>
+    <main className={`relative h-dvh w-full overflow-hidden bg-[#050816] text-slate-100 select-none ${settings.colorblind ? 'colorblind' : ''}`}>
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full touch-none"
@@ -517,7 +517,7 @@ export default function App() {
 
       {hud.phase === 'paused' && (
         <section
-          className="absolute inset-0 z-30 flex items-center justify-center bg-[#070B14]/75 px-4 backdrop-blur-sm"
+          className="absolute inset-0 z-30 flex items-center justify-center bg-[#050816]/75 px-4 backdrop-blur-sm"
           aria-label="Paused"
         >
           <div className="rise-in w-full max-w-xs rounded-2xl border border-white/10 bg-slate-900/90 p-5 text-center">

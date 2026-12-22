@@ -11,10 +11,10 @@ import {
 } from './state'
 import { isShieldActive } from './rules'
 
-const PANEL = '#111A2B'
+const PANEL = '#111827'
 const CYAN = '#22D3EE'
 const AMBER = '#FBBF24'
-const ROSE = '#FB7185'
+const VIOLET = '#A78BFA'
 const TEXT = '#E2E8F0'
 const MUTED = '#94A3B8'
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
@@ -244,7 +244,7 @@ function drawCard(
   ctx.shadowBlur = active ? 22 : 8
   ctx.shadowOffsetY = 4
   roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 10)
-  ctx.fillStyle = active ? '#0F1A2E' : PANEL
+  ctx.fillStyle = active ? '#0B1020' : PANEL
   ctx.fill()
   ctx.restore()
 
@@ -270,7 +270,7 @@ function drawCard(
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h)
 
   if (card.priority === 'must-handle' || card.isDebt) {
-    const stripeColor = card.isDebt ? ROSE : AMBER
+    const stripeColor = card.isDebt ? VIOLET : AMBER
     ctx.globalAlpha = entrance * (card.isDebt ? 0.9 : 0.62 + 0.38 * Math.sin(nowMs / 140))
     ctx.fillStyle = stripeColor
     ctx.fillRect(rect.x, rect.y, 4, rect.h)
@@ -284,7 +284,7 @@ function drawCard(
   ctx.font = `700 ${appSize}px ${MONO}`
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
-  ctx.fillStyle = card.isDebt ? ROSE : appColor
+  ctx.fillStyle = card.isDebt ? VIOLET : appColor
   const appLabel = card.isDebt ? `${card.app} · LATER` : card.app
   ctx.fillText(appLabel, padX, rect.y + 18, maxTextWidth)
 
@@ -321,7 +321,7 @@ function drawCard(
   ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2)
   ctx.fill()
   ctx.font = `700 ${narrow ? 9 : 10}px ${MONO}`
-  ctx.fillStyle = '#070B14'
+  ctx.fillStyle = '#050816'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(card.app.charAt(0), badgeX, badgeY + 0.5)
@@ -403,7 +403,7 @@ function drawBanner(ctx: CanvasRenderingContext2D, nowMs: number, canvasWidth: n
   ctx.shadowColor = CYAN
   ctx.shadowBlur = 18
   roundRectPath(ctx, x, y, boxW, boxH, 12)
-  ctx.fillStyle = 'rgba(7,11,20,0.88)'
+  ctx.fillStyle = 'rgba(5,8,22,0.88)'
   ctx.fill()
   ctx.shadowBlur = 0
   ctx.strokeStyle = 'rgba(34,211,238,0.75)'
@@ -438,8 +438,8 @@ export function draw(
 
   // Animated background gradient
   const bgGrad = ctx.createLinearGradient(0, 0, 0, h)
-  bgGrad.addColorStop(0, '#090F1F')
-  bgGrad.addColorStop(1, '#050810')
+  bgGrad.addColorStop(0, '#050816')
+  bgGrad.addColorStop(1, '#0B1020')
   ctx.fillStyle = bgGrad
   ctx.fillRect(-20, -20, w + 40, h + 40)
 
@@ -502,7 +502,7 @@ export function draw(
   ctx.setLineDash([])
 
   // Area below the action line
-  ctx.fillStyle = 'rgba(7,11,20,0.55)'
+  ctx.fillStyle = 'rgba(5,8,22,0.55)'
   ctx.fillRect(0, actionY, w, h - actionY)
 
   // Action line (glowing)
