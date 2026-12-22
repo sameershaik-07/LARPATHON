@@ -43,8 +43,8 @@ function Bar({
         aria-valuenow={Math.round(pct)}
       >
         <div
-          className="bar-fill h-full rounded-full"
-          style={{ width: `${pct}%`, backgroundColor: color }}
+          className="bar-fill h-full rounded-full transition-colors duration-300"
+          style={{ width: `${pct}%`, backgroundColor: color, boxShadow: `0 0 12px ${color}55` }}
         />
       </div>
     </div>
@@ -57,7 +57,10 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield }: HudProps) {
   const comboHot = hud.combo >= 5
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-white/5 bg-[#070B14]/95 backdrop-blur-sm">
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-white/5 bg-[#070B14]/95 backdrop-blur-sm"
+      style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
+    >
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-2 py-2 sm:gap-x-5 sm:px-4 sm:py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-5">
         <Bar
@@ -82,7 +85,8 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield }: HudProps) {
           W{hud.wave}
         </span>
         <span
-          className={`rounded bg-slate-900/70 px-1.5 py-0.5 tabular-nums ${
+          key={hud.combo}
+          className={`rise-in rounded bg-slate-900/70 px-1.5 py-0.5 tabular-nums ${
             comboHot ? 'pulse-soft text-amber-300' : 'text-slate-400'
           }`}
           title="Combo streak"

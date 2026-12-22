@@ -18,7 +18,7 @@ import { Hud } from './components/Hud'
 import { StartScreen } from './components/StartScreen'
 import { TouchControls } from './components/TouchControls'
 import { startLoop, type LoopHandle } from './game/loop'
-import { cardRect, fxBanner, fxBurst, fxClear, fxShake } from './game/render'
+import { cardRect, fxBanner, fxBurst, fxClear, fxScorePop, fxShake } from './game/render'
 import {
   activateShield,
   cycleActiveCard,
@@ -170,6 +170,7 @@ export default function App() {
         case 'dismiss-ok':
           good()
           fxBurst(ev.lane, '#22D3EE')
+          if (ev.points > 0) fxScorePop(ev.lane, `+${ev.points}`, '#22D3EE')
           break
         case 'dismiss-miss':
           errorTone()
@@ -180,6 +181,7 @@ export default function App() {
         case 'do-now':
           doNow()
           fxBurst(ev.lane, '#FBBF24')
+          if (ev.points > 0) fxScorePop(ev.lane, `+${ev.points}`, '#FBBF24')
           announce('Handled it now. Focus spent.')
           break
         case 'do-now-waste':
@@ -191,6 +193,7 @@ export default function App() {
         case 'defer':
           deferTone()
           fxBurst(ev.lane, '#94A3B8', 5)
+          fxScorePop(ev.lane, `+${ev.points}`, '#94A3B8')
           break
         case 'debt-warn':
           break

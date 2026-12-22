@@ -37,6 +37,7 @@ let lastW = 0
 let lastH = 0
 let lastNow = 0
 let particles: Particle[] = []
+let scorePops: { x: number; y: number; vy: number; life: number; maxLife: number; text: string; color: string }[] = []
 let shakeUntil = 0
 let shakeMag = 0
 let bannerText = ''
@@ -96,11 +97,20 @@ export function fxBanner(text: string, durationMs = 1200): void {
 
 export function fxClear(): void {
   particles = []
+  scorePops = []
   bannerText = ''
   bannerStart = 0
   bannerUntil = 0
   shakeUntil = 0
   shakeMag = 0
+}
+
+/** Floating score pop at a lane's action-line area. */
+export function fxScorePop(lane: Lane, text: string, color: string): void {
+  const x = laneCenterX(lane)
+  const y = Math.max(40, lastH - ACTION_LINE_MARGIN - 18)
+  scorePops.push({ x, y, vy: -90, life: 0.72, maxLife: 0.72, text, color })
+  if (scorePops.length > 32) scorePops = scorePops.slice(scorePops.length - 32)
 }
 
 function roundRectPath(
@@ -164,7 +174,17 @@ function drawCard(
   const rect = cardRect(card, canvasWidth)
   if (rect.y > lastH + 40 || rect.y + rect.h < -60) return
 
+  const entrance = Math.min(1, Math.max(0, (rect.y + 40) / 40))
+  const narrow = rect.w < 132
+  const appSize = narrow ? 10 : 11
+  const senderSize = narrow ? 9 : 10
+  const textSize = narrow ? 11 : 12
+  const textLine = narrow ? 13 : 14
+  const maxTextWidth = rect.w - 22
   const appColor = APP_COLORS[card.app]
+
+  ctx.save()
+  ctx.globalAlpha = entrance
 
   // Active neon outline glow
   if (active) {
@@ -205,10 +225,9 @@ function drawCard(
   ctx.restore()
 
   const padX = rect.x + 12
-  const maxTextWidth = rect.w - 22
 
   // App name
-  ctx.font = `700 11px ${MONO}`
+  ctx.font = `700 ${appSize}px ${MONO}`
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
   ctx.fillStyle = card.isDebt ? ROSE : appColor
@@ -225,17 +244,20 @@ function drawCard(
   }
 
   // Sender
-  ctx.font = `10px ${SANS}`
+  ctx.font = `${senderSize}px ${SANS}`
   ctx.fillStyle = MUTED
-  ctx.fillText(card.sender, padX, rect.y + 32, maxTextWidth)
+  ctx.fillText(card.sender, padX, rect.y + 31, maxTextWidth)
 
   // Text (max 2 lines)
-  ctx.font = `12px ${SANS}`
+  ctx.font = `${textSize}px ${SANS}`
   ctx.fillStyle = TEXT
   const lines = wrapText(ctx, card.text, maxTextWidth, 2)
   lines.forEach((line, i) => {
-    ctx.fillText(line, padX, rect.y + 48 + i * 14)
+    ctx.fillText(line, padX, rect.y + 46 + i * textLine)
   })
+
+  ctx.restore()
+  ctx.globalAlpha = 1
 }
 
 function drawParticles(ctx: CanvasRenderingContext2D, dt: number): void {
@@ -391,6 +413,28 @@ export function draw(
 
   // Particles
   drawParticles(ctx, dt)
+
+  // Floating score pops
+  const popNext: typeof scorePops = []
+  for (const p of scorePops) {
+    p.life -= dt
+    if (p.life <= 0) continue
+    p.y += p.vy * dt
+    p.vy += 120 * dt
+    const alpha = Math.max(0, Math.min(1, p.life / p.maxLife))
+    ctx.save()
+    ctx.globalAlpha = alpha
+    ctx.font = `800 13px ${MONO}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'alphabetic'
+    ctx.shadowColor = p.color
+    ctx.shadowBlur = 8
+    ctx.fillStyle = p.color
+    ctx.fillText(p.text, p.x, p.y)
+    ctx.restore()
+  }
+  for (const p of scorePops) if (p.life > 0) popNext.push(p)
+  scorePops = popNext
 
   // Wave / boss banner
   drawBanner(ctx, nowMs, w, h)

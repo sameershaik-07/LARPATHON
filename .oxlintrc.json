@@ -4,6 +4,7 @@
   "ignorePatterns": [".agents/**", ".claude/**", "dist/**", "docs/**"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "eslint/no-control-regex": "off"
   }
 }

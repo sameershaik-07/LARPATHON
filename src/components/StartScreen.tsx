@@ -31,7 +31,10 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource }: StartSc
         <p className="font-hud text-[10px] tracking-[0.35em] text-slate-400 uppercase sm:text-xs">
           LARPATHON 2026 · Notification overload, playable
         </p>
-        <h1 className="bg-gradient-to-br from-cyan-300 via-cyan-400 to-lime-300 bg-clip-text font-hud text-5xl font-black tracking-tighter text-transparent sm:text-7xl">
+        <h1
+          className="bg-gradient-to-br from-cyan-300 via-cyan-400 to-lime-300 bg-clip-text font-hud text-5xl font-black tracking-tighter text-transparent sm:text-7xl"
+          style={{ textShadow: '0 0 46px rgba(34,211,238,0.28)' }}
+        >
           TABSTORM
         </h1>
         <p className="max-w-md text-sm text-slate-300 sm:text-base">
@@ -39,7 +42,7 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource }: StartSc
         </p>
       </div>
 
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/75 p-4 text-left shadow-2xl shadow-black/40">
+      <div className="rise-in w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/75 p-4 text-left shadow-2xl shadow-black/40">
         <p className="mb-2 font-hud text-[10px] tracking-[0.25em] text-cyan-300 uppercase">
           How to play
         </p>
