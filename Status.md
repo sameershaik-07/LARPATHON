@@ -15,9 +15,9 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 | Public repo + docs push | ✅ `sameershaik-07/LARPATHON` (public, created 12:15 PM IST) — `main` @ `6957f70` |
 | Phase 0 — docs reconciled with current Vercel/Gemini/Tailwind/Vite docs | ✅ `70ec9e9` (SRS §2/§7, README, AGENTS, build plan, audit, guide) |
 | Phase 1–4 — tooling, skills, plugin, MCP config | ✅ Vercel CLI 69.7.0 (logged in), Playwright CLI + Chromium, 17 project skills + playwright skill, Vercel plugin, 5 project MCPs wired |
-| Scaffold / implementation | ⬜ Not started — begin at build-plan Task 1 |
-| Vercel deploy | ⬜ Pending |
-| Demo video / Devpost | ⬜ Pending (copy ready in `docs/DEMO.md`) |
+| Scaffold + implementation (Tasks 1–10) | ✅ Vite 8 + React 19 + Tailwind 4, canvas loop, Web Audio, HUD, rules, waves, /api/ai, 50 tests |
+| Vercel deploy | ✅ https://tabstorm.vercel.app (project `tabstorm`, Git auto-deploy connected) |
+| Demo video / Devpost | ⬜ Pending (script + copy ready in `docs/DEMO.md`) |
 
 ## 2. Decisions log
 
@@ -51,19 +51,26 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 | 2026-12-22 | `opencode mcp add` + project `opencode.json` (context7, gemini-docs, vercel, github, chrome-devtools) | ✅ `opencode mcp list`: chrome-devtools/context7/gemini-docs connected; github pending env in daemon; vercel needs OAuth |
 | 2026-12-22 | GitHub MCP endpoint probe with PAT header (`initialize`, `X-MCP-Toolsets: context,repos`) | ✅ HTTP 200 text/event-stream (token via file, never printed) |
 | 2026-12-22 | Export `GITHUB_PERSONAL_ACCESS_TOKEN` from `~/.config/gh/larpathon.pat` in `~/.bashrc` | ✅ new interactive shell shows var set (len 40) |
-| — | `npm run typecheck` / `npm test` / `npm run build` | ⬜ no code yet |
+| 2026-12-22 | Scaffold Vite 8.4 + React 19.3 + Tailwind 4.3 into existing repo; added `api/ai.ts` + tests | ✅ `npm run typecheck` clean, `npm test` 50 passed, `npm run build` clean, `npm run lint` clean (2 warnings fixed) |
+| 2026-12-22 | Vercel link + production deploy | ✅ project `tabstorm` created, GitHub auto-deploy connected, `https://tabstorm.vercel.app` live |
+| 2026-12-22 | Live smoke test (Playwright CLI, real browser) | ✅ Start Screen 3 lines + big Play, `/api/ai` 200 fallback (no key), no console errors, 360 px no h-scroll, 48 px touch targets, offline mid-game runs with no freeze, GameOver + Play Again works |
+| — | `npm run typecheck` / `npm test` / `npm run build` | ✅ 50/50 tests, clean typecheck and build |
 | — | Offline / rate-limit / `/api/ai` 200 checks | ⬜ pending deploy, see `docs/BACKEND_AUDIT.md` §3 |
 
 ## 4. Next actions (in order)
 
-1. Restart OpenCode from a fresh shell (so `GITHUB_PERSONAL_ACCESS_TOKEN` reaches the server) and run
-   `opencode mcp auth vercel` (or `/mcps` → vercel) to finish Vercel MCP OAuth.
-2. Scaffold Vite 8 + React 19 + Tailwind 4 into the existing repo via a temp-dir scaffold
-   (build-plan Task 1; repo `sameershaik-07/LARPATHON` already exists).
-3. Follow `docs/superpowers/plans/2026-12-22-tabstorm-build.md` Task 1 → 12; `vercel link` /
-   `vercel env add GEMINI_API_KEY` / deploy early (hello-world first to de-risk).
-4. Record the 90-second video using `docs/DEMO.md` §3; paste Devpost copy; submit by 6:00 PM IST.
-5. Optional: Name.com domain → Vercel Settings → Domains.
+1. Record the 90-second demo video using `docs/DEMO.md` §3 (open with the real problem, then the
+   mechanics table, then offline fallback + live URL) — capture with Playwright CLI
+   `video-start`/`video-chapter` or any screen recorder.
+2. Paste the two-sentence Devpost copy from `docs/DEMO.md` §5 and set **Playable Game Link** to
+   `https://tabstorm.vercel.app`; attach the video and the public repo.
+3. (Optional, improves card text) `vercel env add GEMINI_API_KEY production` (paste your key),
+   then `vercel --prod` — or add the key in Vercel → Project Settings → Environment Variables.
+   With no key, `/api/ai` returns `source:"fallback"` and the game is fully playable (verified).
+4. (Optional, $250 prize) Name.com promo code → register domain → Vercel Settings → Domains.
+5. Optional tooling cleanup: restart OpenCode from a fresh shell so GitHub MCP + project skills load;
+   run `opencode mcp auth vercel` for Vercel MCP.
+6. Submit to Devpost before 6:00 PM IST.
 
 ## 5. Known blockers / watch items
 
@@ -79,3 +86,5 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 - `npx -y skills@latest` currently 404s on the 1.12.2 tarball; pin `skills@1.12.1`.
 - `playwright-cli install --skills` wrote its skill to `.claude/skills/` (not `.agents/skills/`);
   OpenCode discovers `.claude/skills`, so it is available, while `skills list` marks it untracked.
+- Vercel plan is Hobby: no custom memory config, 300 s function max, single region; `/api/ai`
+  timeout is 4 s so this is fine.

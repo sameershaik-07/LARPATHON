@@ -64,6 +64,37 @@ Dates are in IST; the hackathon runs 11:45 AM–6:00 PM IST, Dec 22 2026.
 - Doc conventions mirror `sameershaik-07/NIMBUS_HACKATHON_2.0` (PRD/SRS/DEMO/AUDIT/ACCESS +
   DESIGN/Status/CHANGELOG/CONTRIBUTING + superpowers specs & plans), adapted to this PS.
 
-## [0.1.0] — pending first playable build
+## [0.1.0] — 2026-12-22 (playable build live)
 
-Planned: scaffold, canvas loop, rules, HUD/audio/screens, `api/ai.ts`, Vercel deploy.
+### Added
+- Scaffold on Vite 8.4 / React 19.3 / TS ~7.1 / Tailwind 4.3 (`@tailwindcss/vite`); no
+  `tailwind.config.js` / `postcss.config.js`. Scripts: `dev`, `build`, `lint` (oxlint), `preview`,
+  `typecheck` (`tsc -b`), `test` (vitest 5.1).
+- `src/game/state.ts`, `waves.ts`, `rules.ts` (pure) with 40 unit tests; `waves.test.ts` + `rules.test.ts`.
+- `src/game/loop.ts` (fixed 1/60 s rAF, DPR-aware canvas, 10 Hz HUD snapshots), `render.ts`
+  (cards, lanes, action line, particles, shake, wave banner).
+- `src/audio/osc.ts` — Web Audio oscillators only (beep/click/siren/combo/shieldHum/fanfare).
+- `src/data/localFallback.ts` (40 cards, 8 apps, 14 must-handle), `src/lib/deck.ts` (local-first
+  background AI swap), `src/lib/validateCards.ts` (shared sanitization/validation),
+  `src/lib/storage.ts` (`tabstorm.muted`, `tabstorm.best`).
+- React overlays: `StartScreen` (zero login wall, 3-line How to Play, big Play), `Hud`, `GameOver`,
+  `TouchControls` (≥48 px), `DeckBadge`. `App.tsx` input map, pause, mute, DND, pointer targeting,
+  keyboard cycling, aria-live announcements, reduced-motion support.
+- `api/ai.ts` — self-contained Vercel standalone function (Web-standard `fetch` handler) calling
+  the Gemini Interactions API with structured JSON output, OpenRouter fallback, bounded 4 s timeout,
+  always HTTP 200 with `{cards, source, generatedAt}` + local fallback. `api/ai.test.ts` (10 tests).
+- `public/favicon.svg` (inline SVG, no image assets), `vercel.json` SPA fallback (must not swallow
+  `/api/*`), `.env.example` (names only).
+
+### Verified
+- `npm run typecheck` clean · `npm test` 50/50 passing · `npm run build` clean · `npm run lint`
+  clean (no warnings).
+- Playwright live smoke on `https://tabstorm.vercel.app`: Start Screen < 2 s, no login wall,
+  `/api/ai?count=4` → 200 `source:"fallback"` (no key set) with correct clamping (99→24, abc→24),
+  POST → 200, SPA deep links → 200. Console errors 0. Offline mid-game runs with no freeze.
+  360 px viewport: no horizontal scroll, 48 px touch targets. GameOver + Play Again works.
+- Vercel project `tabstorm` linked to `sameershaik-07/LARPATHON` with Git auto-deploy on `main`.
+
+### Pending
+- 90-second demo video and Devpost two sentences (copy ready in `docs/DEMO.md`).
+- Optional: `GEMINI_API_KEY` env var for AI-generated card text; optional Name.com domain.

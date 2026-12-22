@@ -74,18 +74,23 @@ references, so `tsc --noEmit` on the root is not enough) and `"test": "vitest ru
 ## 3. Data model (`src/game/state.ts`)
 
 ```ts
-export type AppName = "WhatsApp" | "Discord" | "Instagram" | "Gmail"
-  | "GitHub" | "Calendar" | "Slack" | "LinkedIn";
-export type Priority = "must-handle" | "can-ignore";
-export type Tone = "urgent" | "work" | "social" | "noise";
-export type Action = "dismiss" | "defer" | "do-now";
-export type Phase = "start" | "playing" | "paused" | "over";
-export type Outcome = "shipped" | "burnout" | "almost";
+export type AppName = 'WhatsApp' | 'Discord' | 'Instagram' | 'Gmail'
+  | 'GitHub' | 'Calendar' | 'Slack' | 'LinkedIn';
+export type Priority = 'must-handle' | 'can-ignore';
+export type Tone = 'urgent' | 'work' | 'social' | 'noise';
+export type Action = 'dismiss' | 'defer' | 'do-now';
+export type Phase = 'start' | 'playing' | 'paused' | 'over';
+export type Outcome = 'shipped' | 'burnout' | 'almost';
+export type DeckSource = 'ai' | 'fallback';
+export type Lane = 0 | 1 | 2;
 
-export interface Card {
+export interface CardBase {            // wire shape returned by /api/ai
   id: string; app: AppName; sender: string; text: string;
   priority: Priority; tone: Tone;
-  lane: 0 | 1 | 2; y: number; speed: number;
+}
+
+export interface Card extends CardBase { // runtime falling card
+  lane: Lane; y: number; speed: number;
   isDebt: boolean; reenterAt?: number;
 }
 
@@ -97,20 +102,24 @@ export interface GameState {
   missed: number; flowSeconds: number; handled: number;
   shieldCharges: number; shieldUntil: number; shieldCooldownUntil: number;
   pendingDoNowUntil: number;
-  wave: number; deckSource: "ai" | "fallback";
-  outcome?: Outcome;
+  wave: number; deckSource: DeckSource; outcome?: Outcome;
+  deck: CardBase[]; deckIndex: number; spawnTimer: number; bossSpawned: boolean;
 }
 
-export interface DeckResponse {
-  cards: Omit<Card, "lane" | "y" | "speed" | "isDebt" | "reenterAt">[];
-  source: "ai" | "fallback";
-  generatedAt: number;
-}
+export interface DeckResponse { cards: CardBase[]; source: DeckSource; generatedAt: number }
+export interface HudSnapshot { /* phase, timeLeft, focus, progress, wave, combo, score, shields, deckSource, … */ }
 ```
 
-`DeckResponse.cards` is the **wire shape**; `src/lib/deck.ts` maps it into runtime `Card`s (adds lane,
-y=0, wave speed). Card shape defined once here and imported by `api/ai.ts` as a type-only import —
-Vite never bundles the server file, and the function never imports browser code.
+`CardBase` is the wire shape; `createDeckCard()` in `state.ts` maps it into a runtime `Card` (lane,
+y=-76, wave speed). The same shapes are imported by `api/ai.ts` (runtime imports only of plain data
+and pure validators outside `api/`); Vite never bundles the server file, and the function never
+imports browser code. `src/lib/validateCards.ts` shares sanitization + validation between the
+function and the client loader (`validateCards(raw, max, idPrefix)` rejects the whole batch on any
+bad item).
+
+Pure rule entry points (`src/game/rules.ts`): `resolve(state, action)` → `{ state, event, events }`,
+`step(state, dt, actionLineY, rng?)` → `{ state, events }`, `activateShield(state)` →
+`{ state, activated }`, `snapshot(state)` → `HudSnapshot`, `computeScore()`.
 
 Persistence: `localStorage` keys `tabstorm.muted` (boolean) and `tabstorm.best` (number) only.
 

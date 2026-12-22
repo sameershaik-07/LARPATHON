@@ -393,24 +393,29 @@ never the ability to play.
 ## Repository layout
 
 ```text
-index.html                     Vite entry
+index.html                     Vite entry (title, theme-color, icon)
 package.json                   scripts: dev / build / lint / preview / typecheck / test
 vite.config.ts                 react() + tailwindcss() plugins
-tsconfig*.json                 strict TS (template default ~7.1)
+vitest.config.ts               tests: src/**/*.test.ts + api/**/*.test.ts (node env)
+tsconfig*.json                 app + node + api project references, strict TS ~7.1
 vercel.json                    SPA fallback only (must not swallow /api/*)
-src/main.tsx src/App.tsx       React shell (Start / HUD / Game Over)
-src/index.css                  @import "tailwindcss"; + a few neon utility classes
-src/game/state.ts              Card, GameState, constants, initial state
-src/game/rules.ts              PURE: resolve(), progress(), scoring(), waveAt()
-src/game/loop.ts               rAF fixed timestep + accumulator
-src/game/render.ts             canvas draw (cards, lanes, bars, particles)
-src/game/waves.ts              wave table, spawn scheduler, boss burst
-src/audio/osc.ts               beep / click / siren / combo / shieldHum
-src/lib/deck.ts                LOCAL_DECK + background AI swap
+src/main.tsx src/App.tsx       React shell: start/play/pause/over state machine + input
+src/index.css                  @import "tailwindcss"; + scanline/pulse/reduced-motion CSS
+src/game/state.ts              types, tunables, initialState(), createDeckCard()
+src/game/rules.ts              PURE: resolve(), step(), activateShield(), scoring, snapshot
+src/game/rules.test.ts         rules tests (focus, progress gate, debt, DND, outcomes)
+src/game/waves.ts              wave table (5 x 18 s), waveAt(), bossPicks()
+src/game/waves.test.ts         wave boundary + boss tests
+src/game/loop.ts               rAF fixed 1/60 s step + DPR canvas + 10 Hz HUD snapshots
+src/game/render.ts             canvas draw (cards, lanes, action line, particles, banner)
+src/audio/osc.ts               Web Audio oscillators: beep/click/siren/combo/shieldHum/fanfare
+src/lib/deck.ts                LOCAL_DECK start + one background /api/ai fetch per round
+src/lib/validateCards.ts       shared sanitize + validateCards() for api and client
 src/lib/storage.ts             muted + best score (localStorage)
-src/data/localFallback.ts      ~40 hand-written cards (crash-proof)
+src/data/localFallback.ts      40 cards (8 apps, 14 must-handle) — crash-proof deck
 src/components/                StartScreen Hud GameOver TouchControls DeckBadge
-api/ai.ts                      ONLY server-side file; secret key here
+api/ai.ts                      ONLY server-side file; Gemini Interactions API + fallback
+api/ai.test.ts                 function tests (fallback, 429, timeout, sanitize, providers)
 docs/                          PRD SRS DEMO BACKEND_AUDIT API_KEYS HACKATHON_GUIDE
 docs/superpowers/specs/        design spec
 docs/superpowers/plans/        task-by-task build plan
