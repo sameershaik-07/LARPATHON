@@ -1,16 +1,45 @@
 // api/ai.ts — the ONLY server-side file. Vercel exposes it at GET /api/ai.
+//
+// SELF-CONTAINED ON PURPOSE: Vercel transpiles this file alone and does NOT bundle
+// relative imports from src/ (imports like ../src/data/localFallback crash at runtime
+// with ERR_MODULE_NOT_FOUND). Keep the deck + validation inline here; api/ai.test.ts
+// asserts the deck stays identical to src/data/localFallback.ts.
+//
 // The AI key lives only in Vercel Environment Variables; every failure path returns
 // HTTP 200 with the local fallback deck so the game can never freeze on judging day.
 
-import { LOCAL_DECK } from '../src/data/localFallback'
-import {
-  APP_NAMES,
-  PRIORITIES,
-  TONES,
-  type CardBase,
-  type DeckResponse,
-} from '../src/game/state'
-import { LIMITS, validateCards } from '../src/lib/validateCards'
+const APP_NAMES = [
+  'WhatsApp',
+  'Discord',
+  'Instagram',
+  'Gmail',
+  'GitHub',
+  'Calendar',
+  'Slack',
+  'LinkedIn',
+] as const
+type AppName = (typeof APP_NAMES)[number]
+const PRIORITIES = ['must-handle', 'can-ignore'] as const
+type Priority = (typeof PRIORITIES)[number]
+const TONES = ['urgent', 'work', 'social', 'noise'] as const
+type Tone = (typeof TONES)[number]
+
+interface CardBase {
+  id: string
+  app: AppName
+  sender: string
+  text: string
+  priority: Priority
+  tone: Tone
+}
+
+interface DeckResponse {
+  cards: CardBase[]
+  source: 'ai' | 'fallback'
+  generatedAt: number
+}
+
+const LIMITS = { sender: 32, text: 90, id: 40, count: 24 } as const
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const GEMINI_MODEL = process.env.GEMINI_MODEL ?? 'gemini-helium'
@@ -21,6 +50,329 @@ const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL ?? 'google/gemini-2.5-flas
 
 const AI_TIMEOUT_MS = 4000
 const DEFAULT_COUNT = 24
+
+const LOCAL_DECK: CardBase[] = [
+    {
+      id: 'loc-01',
+      app: 'WhatsApp',
+      sender: 'Project group',
+      text: 'bro final deck send panni vitru, review 10 min la',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-02',
+      app: 'Instagram',
+      sender: 'Reels',
+      text: '3 people you may know just posted a reel',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-03',
+      app: 'GitHub',
+      sender: 'PR #42',
+      text: 'review requested on fix/auth-refresh',
+      priority: 'must-handle',
+      tone: 'work',
+    },
+    {
+      id: 'loc-04',
+      app: 'Discord',
+      sender: '#general',
+      text: 'someone mentioned @everyone in study-room',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-05',
+      app: 'Gmail',
+      sender: 'Hackathon desk',
+      text: 'submission portal closes at 6 PM, confirm entry',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-06',
+      app: 'WhatsApp',
+      sender: 'Amma',
+      text: 'call me when you get 2 min, nothing urgent',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-07',
+      app: 'Calendar',
+      sender: 'Timetable',
+      text: 'Lab viva moved to 4:30 PM today',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-08',
+      app: 'LinkedIn',
+      sender: 'Recruiter',
+      text: 'your application was viewed by 4 recruiters',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-09',
+      app: 'Slack',
+      sender: '#project-ship',
+      text: 'can you drop the API contract before standup?',
+      priority: 'must-handle',
+      tone: 'work',
+    },
+    {
+      id: 'loc-10',
+      app: 'Gmail',
+      sender: 'Food app',
+      text: '50% off on your next order, only today!',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-11',
+      app: 'Discord',
+      sender: 'Teammate',
+      text: 'merge conflict in main, need your call',
+      priority: 'must-handle',
+      tone: 'work',
+    },
+    {
+      id: 'loc-12',
+      app: 'Instagram',
+      sender: 'Messages',
+      text: '2 unseen story replies from classmates',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-13',
+      app: 'GitHub',
+      sender: 'Actions',
+      text: 'deploy preview failed on your last push',
+      priority: 'must-handle',
+      tone: 'work',
+    },
+    {
+      id: 'loc-14',
+      app: 'WhatsApp',
+      sender: 'Class group',
+      text: 'prof shared the updated exam syllabus PDF',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-15',
+      app: 'Instagram',
+      sender: 'Explore',
+      text: 'new reel from a creator you follow',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-16',
+      app: 'Gmail',
+      sender: 'GitHub',
+      text: 'new sign-in from a Linux device, was this you?',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-17',
+      app: 'WhatsApp',
+      sender: 'Delivery',
+      text: 'your parcel is at the gate, collect in 10 min',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-18',
+      app: 'Calendar',
+      sender: 'Reminder',
+      text: 'standup starts in 15 minutes',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-19',
+      app: 'Slack',
+      sender: '#random',
+      text: 'someone shared a meme in the channel',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-20',
+      app: 'GitHub',
+      sender: 'Issue #17',
+      text: 'mentor asked for the demo link in the thread',
+      priority: 'must-handle',
+      tone: 'work',
+    },
+    {
+      id: 'loc-21',
+      app: 'LinkedIn',
+      sender: 'Feed',
+      text: 'your connection liked a post about placements',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-22',
+      app: 'Discord',
+      sender: 'Friend',
+      text: 'coming to the canteen? 5 min',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-23',
+      app: 'Gmail',
+      sender: 'Newsletter',
+      text: 'weekly digest: 12 stories picked for you',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-24',
+      app: 'WhatsApp',
+      sender: 'Unknown number',
+      text: 'congrats! you won a free laptop, click here',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-25',
+      app: 'GitHub',
+      sender: 'Dependabot',
+      text: '1 high severity vulnerability in a dependency',
+      priority: 'must-handle',
+      tone: 'work',
+    },
+    {
+      id: 'loc-26',
+      app: 'Instagram',
+      sender: 'Suggested',
+      text: 'a friend started a live video',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-27',
+      app: 'Slack',
+      sender: '#project-ship',
+      text: 'demo rehearsal moved up by 30 minutes',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-28',
+      app: 'Gmail',
+      sender: 'Placement cell',
+      text: 'confirm your attendance for the campus drive',
+      priority: 'must-handle',
+      tone: 'urgent',
+    },
+    {
+      id: 'loc-29',
+      app: 'Calendar',
+      sender: 'Events',
+      text: 'birthday of a contact you barely know',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-30',
+      app: 'WhatsApp',
+      sender: 'Roommate',
+      text: 'brought snacks, come to the room',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-31',
+      app: 'Discord',
+      sender: '#memes',
+      text: '23 new messages in #memes',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-32',
+      app: 'LinkedIn',
+      sender: 'Jobs',
+      text: '10 new jobs match your profile',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-33',
+      app: 'Gmail',
+      sender: 'Bank',
+      text: 'monthly statement is ready to download',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-34',
+      app: 'WhatsApp',
+      sender: 'Cab group',
+      text: 'your ride is 2 minutes away',
+      priority: 'can-ignore',
+      tone: 'social',
+    },
+    {
+      id: 'loc-35',
+      app: 'Instagram',
+      sender: 'Notifications',
+      text: 'someone liked your comment from last week',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-36',
+      app: 'Slack',
+      sender: '#random',
+      text: 'office lunch poll, vote for biryani',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-37',
+      app: 'GitHub',
+      sender: 'Mentor',
+      text: 'left two review comments on your canvas loop',
+      priority: 'can-ignore',
+      tone: 'work',
+    },
+    {
+      id: 'loc-38',
+      app: 'Gmail',
+      sender: 'Music app',
+      text: 'your monthly playlist is ready to play',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-39',
+      app: 'Discord',
+      sender: 'Bot',
+      text: 'server booster perks are live',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+    {
+      id: 'loc-40',
+      app: 'WhatsApp',
+      sender: 'Society group',
+      text: 'water supply off 2 to 4 PM for tank cleaning',
+      priority: 'can-ignore',
+      tone: 'noise',
+    },
+  ]
 
 const CARD_SCHEMA = {
   type: 'object',
@@ -58,6 +410,71 @@ function fallback(count: number): DeckResponse {
   const cards: CardBase[] = LOCAL_DECK.slice(0, count).map((card) => ({ ...card }))
   return { cards, source: 'fallback', generatedAt: Date.now() }
 }
+
+// ---- validation (mirror of src/lib/validateCards.ts; guarded by api/ai.test.ts) ----
+
+function sanitizeText(value: string, max: number): string {
+  return value
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+}
+
+function isAppName(value: unknown): value is AppName {
+  return typeof value === 'string' && (APP_NAMES as readonly string[]).includes(value)
+}
+
+function isPriority(value: unknown): value is Priority {
+  return typeof value === 'string' && (PRIORITIES as readonly string[]).includes(value)
+}
+
+function isTone(value: unknown): value is Tone {
+  return typeof value === 'string' && (TONES as readonly string[]).includes(value)
+}
+
+/**
+ * Validate an AI/fallback payload (array or `{ cards: [...] }`).
+ * Throws on any malformed item so the caller falls back to the local deck as a whole.
+ */
+function validateCards(raw: unknown, max: number, idPrefix = 'ai'): CardBase[] {
+  const list: unknown[] | null = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object' && Array.isArray((raw as { cards?: unknown }).cards)
+      ? (raw as { cards: unknown[] }).cards
+      : null
+  if (!list) throw new Error('cards array missing')
+
+  const limit = Math.min(Math.max(1, Math.floor(max)), LIMITS.count)
+  const out: CardBase[] = []
+  for (let i = 0; i < list.length && out.length < limit; i += 1) {
+    const item = list[i]
+    if (!item || typeof item !== 'object') throw new Error('card is not an object')
+    const o = item as Record<string, unknown>
+    if (!isAppName(o.app)) throw new Error('card app not allowed')
+    if (!isPriority(o.priority)) throw new Error('card priority invalid')
+    if (!isTone(o.tone)) throw new Error('card tone invalid')
+    if (typeof o.sender !== 'string' || typeof o.text !== 'string') {
+      throw new Error('card sender/text missing')
+    }
+    const sender = sanitizeText(o.sender, LIMITS.sender)
+    const text = sanitizeText(o.text, LIMITS.text)
+    if (!sender || !text) throw new Error('card sender/text empty')
+    const rawId = typeof o.id === 'string' ? sanitizeText(o.id, LIMITS.id).replace(/[^a-zA-Z0-9_-]/g, '') : ''
+    out.push({
+      id: rawId || `${idPrefix}-${i + 1}`,
+      app: o.app,
+      sender,
+      text,
+      priority: o.priority,
+      tone: o.tone,
+    })
+  }
+  if (out.length === 0) throw new Error('no valid cards')
+  return out
+}
+
+// ---- AI providers ----
 
 function buildPrompt(count: number): string {
   return [

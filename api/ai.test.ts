@@ -59,6 +59,11 @@ afterEach(() => {
 })
 
 describe('GET /api/ai — fallback paths', () => {
+  it('inline fallback deck stays identical to src/data/localFallback.ts', async () => {
+    const body = await call('?count=24')
+    expect(body.cards).toEqual(LOCAL_DECK.slice(0, 24))
+  })
+
   it('returns the local deck with 200 when no key is configured', async () => {
     const body = await call('?count=4')
     expect(body.source).toBe('fallback')
