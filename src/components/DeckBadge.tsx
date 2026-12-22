@@ -12,8 +12,8 @@ export function DeckBadge({
     <span
       className={`items-center gap-1.5 rounded-full border px-2.5 py-1 font-hud text-[10px] tracking-wider uppercase ${
         isAi
-          ? 'border-cyan-400/50 bg-cyan-400/10 text-cyan-300'
-          : 'border-slate-600/70 bg-slate-800/60 text-slate-400'
+          ? 'border-focus/50 bg-focus/10 text-focus'
+          : 'border-line/70 bg-surface-2/60 text-muted'
       } ${className}`}
       title={
         isAi
@@ -22,7 +22,7 @@ export function DeckBadge({
       }
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${isAi ? 'bg-cyan-300' : 'bg-slate-500'}`}
+        className={`h-1.5 w-1.5 rounded-full ${isAi ? 'bg-focus' : 'bg-muted/60'}`}
         aria-hidden="true"
       />
       deck: {isAi ? 'ai' : 'local'}

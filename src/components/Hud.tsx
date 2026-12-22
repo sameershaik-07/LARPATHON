@@ -32,12 +32,12 @@ function Bar({
   const pct = Math.min(100, Math.max(0, value))
   return (
     <div className="flex flex-col gap-0.5">
-      <div className="flex items-baseline justify-between gap-2 font-hud text-[10px] tracking-wider text-slate-400">
+      <div className="flex items-baseline justify-between gap-2 font-hud text-[10px] tracking-wider text-muted">
         <span>{label}</span>
         <span style={{ color }}>{display}</span>
       </div>
       <div
-        className="h-2.5 w-28 overflow-hidden rounded-full bg-slate-800/90 ring-1 ring-white/10 sm:h-3 sm:w-44"
+        className="h-2.5 w-28 overflow-hidden rounded-full bg-surface-2/90 ring-1 ring-white/10 sm:h-3 sm:w-44"
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
@@ -60,7 +60,7 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-white/5 bg-[#050816]/95 backdrop-blur-sm"
+      className="pointer-events-none absolute inset-x-0 top-0 z-20 border-b border-line/20 bg-bg/95 backdrop-blur-sm"
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-2 py-2 sm:gap-x-5 sm:px-4 sm:py-2.5">
@@ -80,21 +80,21 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
       </div>
 
       <div className="flex w-full flex-wrap items-center justify-between gap-1.5 font-hud text-[11px] sm:w-auto sm:justify-end sm:gap-2.5 sm:text-xs">
-        <span className="rounded bg-slate-900/70 px-1.5 py-0.5 text-slate-200 tabular-nums">
+        <span className="rounded bg-surface/70 px-1.5 py-0.5 text-ink/90 tabular-nums">
           {formatTime(hud.timeLeft)}
         </span>
-        <span className="rounded border border-cyan-400/40 bg-slate-900/70 px-1.5 py-0.5 text-cyan-300">
+        <span className="rounded border border-focus/40 bg-surface/70 px-1.5 py-0.5 text-focus">
           W{hud.wave}
         </span>
         {coop && (
-          <span className="rounded border border-emerald-400/40 bg-emerald-400/10 px-1.5 py-0.5 font-hud text-[10px] text-emerald-300">
+          <span className="rounded border border-progress/40 bg-progress/10 px-1.5 py-0.5 font-hud text-[10px] text-progress">
             CO-OP
           </span>
         )}
         <span
           key={hud.combo}
-          className={`rise-in rounded bg-slate-900/70 px-1.5 py-0.5 tabular-nums ${
-            comboHot ? 'pulse-soft text-amber-300' : 'text-slate-400'
+          className={`rise-in rounded bg-surface/70 px-1.5 py-0.5 tabular-nums ${
+            comboHot ? 'pulse-soft text-combo' : 'text-muted'
           }`}
           title="Combo streak"
         >
@@ -109,10 +109,10 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
           onClick={onShield}
           className={`pointer-events-auto inline-flex min-h-12 items-center gap-1.5 rounded-lg border px-2.5 py-1 font-hud text-[11px] tracking-wide uppercase transition active:scale-95 sm:min-h-8 ${
             hud.shieldActive
-              ? 'pulse-soft border-amber-300 bg-amber-300/20 text-amber-200'
+              ? 'pulse-soft border-combo bg-combo/20 text-combo/90'
               : shieldReady
-                ? 'border-amber-400/60 bg-slate-900/80 text-amber-300 hover:bg-amber-400/15'
-                : 'border-slate-700 bg-slate-900/70 text-slate-500'
+                ? 'border-combo/60 bg-surface/80 text-combo hover:bg-combo/15'
+                : 'border-line bg-surface/70 text-muted/80'
           }`}
           aria-label="Activate Do Not Disturb shield (Space)"
           title={
@@ -128,7 +128,7 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
           <span>DND</span>
           <span aria-hidden="true" className="tracking-tight">
             {[0, 1, 2].map((i) => (
-              <span key={i} className={i < hud.shieldCharges ? 'text-amber-300' : 'text-slate-600'}>
+              <span key={i} className={i < hud.shieldCharges ? 'text-combo' : 'text-muted/60'}>
                 {'\u25CF'}
               </span>
             ))}
@@ -140,7 +140,7 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
         <button
           type="button"
           onClick={onToggleMute}
-          className="pointer-events-auto inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/80 px-2 font-hud text-[11px] text-slate-300 transition hover:border-cyan-400/50 active:scale-95 sm:min-h-8 sm:min-w-9"
+          className="pointer-events-auto inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-line bg-surface/80 px-2 font-hud text-[11px] text-muted transition hover:border-focus/50 active:scale-95 sm:min-h-8 sm:min-w-9"
           aria-label={muted ? 'Unmute sound (M)' : 'Mute sound (M)'}
           title={muted ? 'Unmute (M)' : 'Mute (M)'}
         >
@@ -149,7 +149,7 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudPr
         <button
           type="button"
           onClick={onPause}
-          className="pointer-events-auto inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-slate-700 bg-slate-900/80 px-2 font-hud text-[11px] text-slate-300 transition hover:border-cyan-400/50 active:scale-95 sm:min-h-8 sm:min-w-9"
+          className="pointer-events-auto inline-flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-line bg-surface/80 px-2 font-hud text-[11px] text-muted transition hover:border-focus/50 active:scale-95 sm:min-h-8 sm:min-w-9"
           aria-label="Pause game (Esc)"
           title="Pause (Esc)"
         >

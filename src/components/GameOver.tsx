@@ -31,8 +31,8 @@ function takeaway(hud: HudSnapshot): string {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-left">
-      <div className="font-hud text-[9px] tracking-widest text-slate-500 uppercase">{label}</div>
+    <div className="rounded-xl border border-line/30 bg-bg/60 px-3 py-2 text-left">
+      <div className="font-hud text-[9px] tracking-widest text-muted/80 uppercase">{label}</div>
       <div className="font-hud text-base font-bold tabular-nums sm:text-lg" style={accent ? { color: accent } : undefined}>
         {value}
       </div>
@@ -80,11 +80,11 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
 
   return (
     <section
-      className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-[#050816]/90 px-4 py-6 backdrop-blur-sm"
+      className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-bg/90 px-4 py-6 backdrop-blur-sm"
       aria-label="Game over"
     >
-      <div className="rise-in w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900/85 p-5 text-center shadow-2xl shadow-black/50 sm:p-6">
-        <p className="font-hud text-[10px] tracking-[0.3em] text-slate-500 uppercase">
+      <div className="rise-in w-full max-w-lg rounded-2xl border border-line/30 bg-surface/85 p-5 text-center shadow-2xl shadow-black/50 sm:p-6">
+        <p className="font-hud text-[10px] tracking-[0.3em] text-muted/80 uppercase">
           {outcome === 'shipped'
             ? 'Task complete'
             : outcome === 'burnout'
@@ -94,26 +94,26 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
         <h2 className="mt-1 font-hud text-4xl font-black tracking-tight sm:text-5xl" style={{ color }}>
           {headline}
         </h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-snug text-slate-300">
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-snug text-muted">
           {takeaway(hud)}
         </p>
 
         <div className="mt-4 flex items-end justify-center gap-3">
           <div>
-            <div className="font-hud text-[10px] tracking-widest text-slate-500 uppercase">
+            <div className="font-hud text-[10px] tracking-widest text-muted/80 uppercase">
               Deep Work Score
             </div>
-            <div className="font-hud text-4xl font-black tabular-nums text-slate-100 sm:text-5xl">
+            <div className="font-hud text-4xl font-black tabular-nums text-ink sm:text-5xl">
               {hud.score}
             </div>
           </div>
           {isNewBest && (
-            <span className="pulse-soft mb-2 rounded-full border border-emerald-400/60 bg-emerald-400/10 px-2 py-1 font-hud text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
+            <span className="pulse-soft mb-2 rounded-full border border-progress/60 bg-progress/10 px-2 py-1 font-hud text-[10px] font-bold tracking-wider text-progress uppercase">
               new best
             </span>
           )}
         </div>
-        <div className="mt-1 font-hud text-[10px] tracking-wider text-slate-500 uppercase">
+        <div className="mt-1 font-hud text-[10px] tracking-wider text-muted/80 uppercase">
           best {Math.max(best, hud.score)}
         </div>
 
@@ -129,7 +129,7 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
         <FocusReport hud={hud} />
 
         {newAchievements.length > 0 && (
-          <p className="mt-3 font-hud text-[11px] tracking-wider text-emerald-300 uppercase">
+          <p className="mt-3 font-hud text-[11px] tracking-wider text-progress uppercase">
             Unlocked: {newAchievements
               .map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.title ?? id)
               .join(' · ')}
@@ -144,15 +144,15 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
                 key={a.id}
                 className={`rounded-lg border px-2 py-1.5 text-left transition ${
                   done
-                    ? 'border-emerald-400/40 bg-emerald-400/10'
-                    : 'border-white/5 bg-slate-950/40 opacity-45'
+                    ? 'border-progress/40 bg-progress/10'
+                    : 'border-line/20 bg-bg/40 opacity-45'
                 }`}
                 title={a.description}
               >
-                <div className={`font-hud text-[9px] font-bold tracking-wider uppercase ${done ? 'text-emerald-300' : 'text-slate-500'}`}>
+                <div className={`font-hud text-[9px] font-bold tracking-wider uppercase ${done ? 'text-progress' : 'text-muted/80'}`}>
                   {a.title}
                 </div>
-                <div className="text-[10px] leading-tight text-slate-400">{a.description}</div>
+                <div className="text-[10px] leading-tight text-muted">{a.description}</div>
               </div>
             )
           })}
@@ -162,7 +162,7 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
           <button
             type="button"
             onClick={onRetry}
-            className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-lg font-black tracking-wide text-slate-950 shadow-[0_0_36px_rgba(52,211,153,0.28)] transition hover:bg-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-200 active:scale-[0.98]"
+            className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-progress px-6 py-3 text-lg font-black tracking-wide text-bg shadow-[0_0_36px_rgba(52,211,153,0.28)] transition hover:bg-progress/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-progress/70 active:scale-[0.98]"
           >
             <span aria-hidden="true">↻</span> PLAY AGAIN
           </button>
@@ -170,7 +170,7 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
             type="button"
             onClick={() => void handleShareCard()}
             disabled={sharing}
-            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-cyan-400/50 bg-slate-900/80 px-4 py-3 text-xs font-black tracking-wide text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-400/10 active:scale-[0.98] disabled:opacity-60"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-focus/50 bg-surface/80 px-4 py-3 text-xs font-black tracking-wide text-focus/90 transition hover:border-focus hover:bg-focus/10 active:scale-[0.98] disabled:opacity-60"
             aria-label="Share score card"
           >
             {sharedLabel}
@@ -178,7 +178,7 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
           <button
             type="button"
             onClick={() => copyText('plan', focusPlan)}
-            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-900/80 px-4 py-3 text-xs font-black tracking-wide text-slate-300 transition hover:border-cyan-400/50 active:scale-[0.98]"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line bg-surface/80 px-4 py-3 text-xs font-black tracking-wide text-muted transition hover:border-focus/50 active:scale-[0.98]"
             aria-label="Copy focus plan"
           >
             {copiedLabel === 'plan' ? 'COPIED' : 'FOCUS PLAN'}
@@ -186,13 +186,13 @@ export function GameOver({ hud, best, isNewBest, newAchievements, unlocked, onRe
           <button
             type="button"
             onClick={() => copyText('challenge', `${window.location.origin}?seed=${dailySeed()}&score=${hud.score}`)}
-            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-900/80 px-4 py-3 text-xs font-black tracking-wide text-slate-300 transition hover:border-cyan-400/50 active:scale-[0.98]"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line bg-surface/80 px-4 py-3 text-xs font-black tracking-wide text-muted transition hover:border-focus/50 active:scale-[0.98]"
             aria-label="Copy challenge link"
           >
             {copiedLabel === 'challenge' ? 'COPIED' : 'CHALLENGE'}
           </button>
         </div>
-        <p className="mt-2 font-hud text-[10px] tracking-wider text-slate-500 uppercase">
+        <p className="mt-2 font-hud text-[10px] tracking-wider text-muted/80 uppercase">
           press Enter to restart
         </p>
       </div>

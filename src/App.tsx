@@ -470,7 +470,7 @@ export default function App() {
   )
 
   return (
-    <main className={`relative h-dvh w-full overflow-hidden bg-[#050816] text-slate-100 select-none ${settings.colorblind ? 'colorblind' : ''}`}>
+    <main className={`relative h-dvh w-full overflow-hidden bg-bg text-ink select-none ${settings.colorblind ? 'colorblind' : ''}`}>
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full touch-none"
@@ -517,20 +517,20 @@ export default function App() {
 
       {hud.phase === 'paused' && (
         <section
-          className="absolute inset-0 z-30 flex items-center justify-center bg-[#050816]/75 px-4 backdrop-blur-sm"
+          className="absolute inset-0 z-30 flex items-center justify-center bg-bg/75 px-4 backdrop-blur-sm"
           aria-label="Paused"
         >
-          <div className="rise-in w-full max-w-xs rounded-2xl border border-white/10 bg-slate-900/90 p-5 text-center">
-            <h2 className="font-hud text-3xl font-black tracking-tight text-cyan-300">PAUSED</h2>
-            <p className="mt-1 text-xs text-slate-400">The flood is holding its breath.</p>
+          <div className="rise-in w-full max-w-xs rounded-2xl border border-line/30 bg-surface/90 p-5 text-center">
+            <h2 className="font-hud text-3xl font-black tracking-tight text-focus">PAUSED</h2>
+            <p className="mt-1 text-xs text-muted">The flood is holding its breath.</p>
             <button
               type="button"
               onClick={togglePause}
-              className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-cyan-400 px-5 py-2.5 text-base font-black tracking-wide text-slate-950 transition hover:bg-cyan-300 active:scale-95"
+              className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-focus px-5 py-2.5 text-base font-black tracking-wide text-bg transition hover:bg-focus active:scale-95"
             >
               RESUME
             </button>
-            <p className="mt-2 font-hud text-[10px] tracking-wider text-slate-500 uppercase">
+            <p className="mt-2 font-hud text-[10px] tracking-wider text-muted/80 uppercase">
               Esc to resume
             </p>
           </div>

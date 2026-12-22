@@ -7,8 +7,8 @@ interface FocusReportProps {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-left">
-      <div className="font-hud text-[9px] tracking-widest text-slate-500 uppercase">{label}</div>
+    <div className="rounded-xl border border-line/30 bg-bg/60 px-3 py-2 text-left">
+      <div className="font-hud text-[9px] tracking-widest text-muted/80 uppercase">{label}</div>
       <div className="font-hud text-base font-bold tabular-nums sm:text-lg" style={accent ? { color: accent } : undefined}>
         {value}
       </div>
@@ -32,11 +32,11 @@ export function FocusReport({ hud }: FocusReportProps) {
   const avg = Math.round(samples.reduce((a, b) => a + b, 0) / samples.length)
 
   return (
-    <div className="mt-4 rounded-2xl border border-cyan-400/20 bg-slate-950/50 p-3 text-left">
-      <p className="mb-2 font-hud text-[10px] tracking-[0.25em] text-cyan-300 uppercase">
+    <div className="mt-4 rounded-2xl border border-focus/20 bg-bg/50 p-3 text-left">
+      <p className="mb-2 font-hud text-[10px] tracking-[0.25em] text-focus uppercase">
         Focus report
       </p>
-      <div className="mb-2 h-16 w-full overflow-hidden rounded-lg border border-white/5 bg-slate-900/70">
+      <div className="mb-2 h-16 w-full overflow-hidden rounded-lg border border-line/20 bg-surface/70">
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-full w-full">
           {ghost.length > 1 && (
             <polyline
@@ -68,7 +68,7 @@ export function FocusReport({ hud }: FocusReportProps) {
         <Stat label="DND uses" value={String(hud.dndUses)} />
         <Stat label="Debt returned" value={String(hud.debtReturned)} />
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-slate-300">{recommendation(hud)}</p>
+      <p className="mt-2 text-[11px] leading-snug text-muted">{recommendation(hud)}</p>
     </div>
   )
 }
