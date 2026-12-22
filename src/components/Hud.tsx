@@ -1,4 +1,5 @@
 import type { HudSnapshot } from '../game/state'
+import { multiplier } from '../game/rules'
 import { DeckBadge } from './DeckBadge'
 
 interface HudProps {
@@ -7,6 +8,7 @@ interface HudProps {
   onToggleMute: () => void
   onPause: () => void
   onShield: () => void
+  coop?: boolean
 }
 
 function formatTime(seconds: number): string {
@@ -51,7 +53,7 @@ function Bar({
   )
 }
 
-export function Hud({ hud, muted, onToggleMute, onPause, onShield }: HudProps) {
+export function Hud({ hud, muted, onToggleMute, onPause, onShield, coop }: HudProps) {
   const focusColor = hud.focus < 30 ? '#FB7185' : '#22D3EE'
   const shieldReady = hud.shieldCharges > 0 && hud.shieldCooldownLeft <= 0 && !hud.shieldActive
   const comboHot = hud.combo >= 5
@@ -84,6 +86,11 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield }: HudProps) {
         <span className="rounded border border-cyan-400/40 bg-slate-900/70 px-1.5 py-0.5 text-cyan-300">
           W{hud.wave}
         </span>
+        {coop && (
+          <span className="rounded border border-lime-400/40 bg-lime-400/10 px-1.5 py-0.5 font-hud text-[10px] text-lime-300">
+            CO-OP
+          </span>
+        )}
         <span
           key={hud.combo}
           className={`rise-in rounded bg-slate-900/70 px-1.5 py-0.5 tabular-nums ${
@@ -92,6 +99,9 @@ export function Hud({ hud, muted, onToggleMute, onPause, onShield }: HudProps) {
           title="Combo streak"
         >
           x{hud.combo}
+          {hud.combo > 0 && (
+            <span className="ml-1 text-[9px] opacity-80">×{multiplier(hud.combo).toFixed(1)}</span>
+          )}
         </span>
 
         <button

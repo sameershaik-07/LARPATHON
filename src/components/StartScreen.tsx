@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 import type { DeckSource } from '../game/state'
 import { DeckBadge } from './DeckBadge'
+import { ACHIEVEMENTS, loadUnlocked } from '../lib/achievements'
+import { t } from '../lib/i18n'
+import { DIFFICULTY_CONFIG, type Difficulty } from '../game/state'
+import type { GameSettings } from '../lib/settings'
 
 interface StartScreenProps {
   onPlay: () => void
   muted: boolean
   onToggleMute: () => void
   deckSource: DeckSource
+  settings: GameSettings
+  onSettingsChange: (next: GameSettings) => void
 }
 
 function Kbd({ children }: { children: ReactNode }) {
@@ -17,7 +24,15 @@ function Kbd({ children }: { children: ReactNode }) {
   )
 }
 
-export function StartScreen({ onPlay, muted, onToggleMute, deckSource }: StartScreenProps) {
+export function StartScreen({ onPlay, muted, onToggleMute, deckSource, settings, onSettingsChange }: StartScreenProps) {
+  const unlocked = loadUnlocked()
+  const unlockedCount = ACHIEVEMENTS.filter((a) => unlocked.has(a.id)).length
+  const [showSettings, setShowSettings] = useState(false)
+
+  function update(patch: Partial<GameSettings>) {
+    onSettingsChange({ ...settings, ...patch })
+  }
+
   return (
     <section
       className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#070B14] px-4 py-6 text-center sm:gap-5"
@@ -40,11 +55,13 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource }: StartSc
         <p className="max-w-md text-sm text-slate-300 sm:text-base">
           Survive the notification flood. Ship the task.
         </p>
+        <p className="font-hud text-[10px] tracking-[0.25em] text-slate-500 uppercase">
+          {t('achievements', settings.locale)} {unlockedCount}/{ACHIEVEMENTS.length}
+        </p>
       </div>
-
       <div className="rise-in w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/75 p-4 text-left shadow-2xl shadow-black/40">
         <p className="mb-2 font-hud text-[10px] tracking-[0.25em] text-cyan-300 uppercase">
-          How to play
+          {t('howToPlay', settings.locale)}
         </p>
         <ol className="space-y-2.5 text-[13px] leading-snug text-slate-200 sm:text-sm">
           <li>
@@ -65,10 +82,79 @@ export function StartScreen({ onPlay, muted, onToggleMute, deckSource }: StartSc
       <div className="flex flex-col items-center gap-2">
         <button
           type="button"
+          onClick={() => setShowSettings((v) => !v)}
+          className="inline-flex min-h-9 items-center justify-center rounded-full border border-slate-700 bg-slate-900/70 px-4 font-hud text-[10px] tracking-wider text-slate-300 uppercase transition hover:border-cyan-400/50 active:scale-95"
+        >
+          {showSettings ? 'hide settings' : 'settings'}
+        </button>
+        {showSettings && (
+          <div className="rise-in w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/75 p-4 text-left shadow-2xl shadow-black/40">
+            <p className="mb-2 font-hud text-[10px] tracking-[0.25em] text-cyan-300 uppercase">Settings</p>
+            <label className="mb-2 block text-xs text-slate-300">
+              Difficulty
+              <select
+                value={settings.difficulty}
+                onChange={(e) => update({ difficulty: e.target.value as Difficulty })}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-hud text-xs text-slate-100"
+              >
+                {(['student', 'deadline', 'crunch'] as Difficulty[]).map((d) => (
+                  <option key={d} value={d}>
+                    {d} ({DIFFICULTY_CONFIG[d].shieldCharges} DND)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="mb-2 grid grid-cols-2 gap-2 text-xs text-slate-300">
+              {[
+                ['reducedMotion', 'Reduced motion'],
+                ['colorblind', 'Colorblind palette'],
+                ['oneHanded', 'One-handed (flip)'],
+                ['coachHints', 'Coach hints'],
+                ['dailyChallenge', 'Daily challenge'],
+                ['notifications', 'Focus reminder'],
+                ['coop', 'Co-op standup'],
+                ['screenReader', 'Screen reader'],
+                ['aiInbox', 'AI inbox rewrite'],
+              ].map(([key, label]) => (
+                <label key={key} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings[key as keyof GameSettings])}
+                    onChange={(e) => update({ [key]: e.target.checked } as Partial<GameSettings>)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <label className="mb-2 block text-xs text-slate-300">
+              Language
+              <select
+                value={settings.locale}
+                onChange={(e) => update({ locale: e.target.value as 'en' | 'hi' })}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-hud text-xs text-slate-100"
+              >
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+              </select>
+            </label>
+            <label className="block text-xs text-slate-300">
+              Custom inbox (one per line)
+              <textarea
+                value={settings.customInbox}
+                onChange={(e) => update({ customInbox: e.target.value })}
+                rows={4}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 font-hud text-xs text-slate-100"
+                placeholder="Ship the demo by 5pm&#10;Review teammate PR"
+              />
+            </label>
+          </div>
+        )}
+        <button
+          type="button"
           onClick={onPlay}
           className="flex min-h-16 min-w-56 items-center justify-center gap-3 rounded-2xl bg-cyan-400 px-10 py-4 text-xl font-black tracking-wide text-slate-950 shadow-[0_0_44px_rgba(34,211,238,0.38)] transition hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-200 active:scale-95 sm:text-2xl"
         >
-          <span aria-hidden="true">▶</span> PLAY
+          <span aria-hidden="true">▶</span> {t('play', settings.locale)}
         </button>
         <span className="font-hud text-[10px] tracking-wider text-slate-500 uppercase">
           press Enter to start

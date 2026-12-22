@@ -2,9 +2,9 @@
 // Pure drawing: reads GameState, never mutates it.
 
 import {
-  ACTION_LINE_MARGIN,
   APP_COLORS,
   CARD_HEIGHT,
+  actionLineY,
   type Card,
   type GameState,
   type Lane,
@@ -81,9 +81,19 @@ export function laneCenterX(lane: Lane): number {
   return (lane + 0.5) * (lastW / 3)
 }
 
+/** DESIGN.md §6: prefers-reduced-motion disables canvas shake and particles. */
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
 export function fxBurst(lane: Lane, color: string, count = 10): void {
+  if (prefersReducedMotion()) return
   const x = laneCenterX(lane)
-  const y = Math.max(40, lastH - ACTION_LINE_MARGIN - 28)
+  const y = Math.max(40, actionLineY(lastH) - 28)
   for (let i = 0; i < count; i += 1) {
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.7
     const speed = 80 + Math.random() * 160
@@ -101,6 +111,7 @@ export function fxBurst(lane: Lane, color: string, count = 10): void {
 }
 
 export function fxShake(mag = 6): void {
+  if (prefersReducedMotion()) return
   const now = typeof performance !== 'undefined' ? performance.now() : 0
   shakeMag = Math.max(shakeMag, mag)
   shakeUntil = Math.max(shakeUntil, now + 180)
@@ -115,7 +126,7 @@ export function fxBanner(text: string, durationMs = 1200): void {
 
 export function fxScorePop(lane: Lane, text: string, color: string): void {
   const x = laneCenterX(lane)
-  const y = Math.max(40, lastH - ACTION_LINE_MARGIN - 18)
+  const y = Math.max(40, actionLineY(lastH) - 18)
   scorePops.push({ x, y, vy: -95, life: 0.75, maxLife: 0.75, text, color })
   if (scorePops.length > 32) scorePops = scorePops.slice(scorePops.length - 32)
 }
@@ -420,7 +431,7 @@ export function draw(
 
   // Screen shake
   const remain = shakeUntil - nowMs
-  if (remain > 0 && shakeMag > 0) {
+  if (remain > 0 && shakeMag > 0 && !prefersReducedMotion()) {
     const k = Math.min(1, remain / 180)
     ctx.translate(Math.sin(nowMs * 0.13) * shakeMag * k, Math.cos(nowMs * 0.17) * shakeMag * k)
   }
@@ -468,7 +479,7 @@ export function draw(
     return
   }
 
-  const actionY = h - ACTION_LINE_MARGIN
+  const actionY = actionLineY(h)
 
   // Top glow
   const glow = ctx.createLinearGradient(0, 0, 0, 160)

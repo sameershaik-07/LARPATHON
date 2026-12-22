@@ -13,7 +13,9 @@ import {
   shieldHum,
   siren,
 } from './audio/osc'
+import { CoachToast } from './components/CoachToast'
 import { GameOver } from './components/GameOver'
+import { coachHint, type CoachHint } from './lib/coach'
 import { Hud } from './components/Hud'
 import { StartScreen } from './components/StartScreen'
 import { TouchControls } from './components/TouchControls'
@@ -31,15 +33,27 @@ import {
   idleState,
   initialState,
   type Action,
+  type AppName,
   type DeckSource,
   type GameState,
   type HudSnapshot,
   type Outcome,
 } from './game/state'
-import { beginRound, currentDeck, currentSource, loadDeck } from './lib/deck'
+import { lowestCardInLanes } from './game/rules'
+import { beginRound, currentDeck, currentSource, loadDeck, rewriteInbox } from './lib/deck'
+import { loadSettings, saveSettings, type GameSettings } from './lib/settings'
+import { dailySeed } from './lib/daily'
+import { getDailyBest, setDailyBest } from './lib/storage'
+import {
+  evaluateAchievements,
+  loadUnlocked,
+  mergeUnlocked,
+} from './lib/achievements'
+import { vibrate } from './lib/haptics'
 import {
   getStoredBest,
   getStoredMuted,
+  setBestRun,
   setStoredBest,
   setStoredMuted,
 } from './lib/storage'
@@ -57,7 +71,12 @@ export default function App() {
   const [best, setBest] = useState<number>(() => getStoredBest())
   const bestRef = useRef(best)
   const [isNewBest, setIsNewBest] = useState(false)
+  const [unlocked, setUnlocked] = useState<Set<string>>(() => loadUnlocked())
+  const [newAchievements, setNewAchievements] = useState<string[]>([])
+  const [activeCoachHint, setActiveCoachHint] = useState<CoachHint | null>(null)
+  const lastHintAtRef = useRef(0)
   const [deckSource, setDeckSource] = useState<DeckSource>(() => currentSource())
+  const [settings, setSettings] = useState<GameSettings>(() => loadSettings())
   const [liveMsg, setLiveMsg] = useState('')
 
   const announce = useCallback((message: string) => {
@@ -72,10 +91,28 @@ export default function App() {
         bestRef.current = score
         setBest(score)
         setStoredBest(score)
+        setBestRun(current.focusSamples)
         setIsNewBest(true)
       } else {
         setIsNewBest(false)
       }
+      if (settings.dailyChallenge) {
+        const seed = dailySeed()
+        if (score > getDailyBest(seed)) {
+          setDailyBest(seed, score)
+        }
+      }
+      const earned = evaluateAchievements({
+        outcome,
+        missed: current.missed,
+        bestStreak: current.bestStreak,
+        flowSeconds: current.flowSeconds,
+        debtCount: current.debt.length,
+      })
+      const { unlocked: nextUnlocked, newly } = mergeUnlocked(unlocked, earned)
+      setUnlocked(nextUnlocked)
+      setNewAchievements(newly)
+      setActiveCoachHint(null)
       fanfare(outcome === 'shipped')
       setHud(snapshot(current))
       announce(
@@ -85,8 +122,18 @@ export default function App() {
             ? 'Burnout. Focus hit zero.'
             : 'Almost shipped. Time ran out.',
       )
+      if (settings.notifications && typeof Notification !== 'undefined') {
+        const body = `Score ${score}. ${outcome === 'shipped' ? 'Shipped it!' : outcome === 'burnout' ? 'Burnout.' : 'Almost shipped.'}`
+        if (Notification.permission === 'granted') {
+          new Notification('TABSTORM', { body })
+        } else if (Notification.permission === 'default') {
+          void Notification.requestPermission().then((perm) => {
+            if (perm === 'granted') new Notification('TABSTORM', { body })
+          })
+        }
+      }
     },
-    [announce],
+    [announce, unlocked, settings],
   )
 
   const handleEvents = useCallback(
@@ -102,22 +149,30 @@ export default function App() {
             errorTone()
             fxShake(ev.priority === 'must-handle' || ev.isDebt ? 6 : 3.5)
             fxBurst(ev.lane, '#FB7185', 6)
-            announce(LANDED_PENALTY_ANNOUNCE)
+            announce(
+              settings.screenReader
+                ? `A ${ev.priority}${ev.isDebt ? ' snoozed' : ''} notification landed. Focus draining.`
+                : LANDED_PENALTY_ANNOUNCE,
+            )
+            vibrate(ev.priority === 'must-handle' || ev.isDebt ? [40, 20, 40] : [25])
             break
           case 'debt-return':
             deferTone()
             fxBanner('SNOOZE DEBT RETURNED', 1000)
             announce('Snoozed notifications are back.')
+            vibrate([15, 10, 15])
             break
           case 'boss':
             siren()
             fxBanner('@everyone — BOSS BURST', 1400)
             announce('Boss burst. Everyone is pinging at once.')
+            vibrate([60, 30, 60])
             break
           case 'debt-overflow':
             errorTone()
             fxShake(5)
             announce('Inbox overflow. Too much snoozed debt.')
+            vibrate([80, 40, 80])
             break
           case 'over':
             finalizeRound(ev.outcome)
@@ -125,7 +180,7 @@ export default function App() {
         }
       }
     },
-    [announce, finalizeRound],
+    [announce, finalizeRound, settings],
   )
 
   const startGame = useCallback(() => {
@@ -139,33 +194,80 @@ export default function App() {
     loopRef.current = null
     fxClear()
     setIsNewBest(false)
+    setNewAchievements([])
+    setActiveCoachHint(null)
+    lastHintAtRef.current = 0
     beginRound()
 
-    const next = initialState(currentDeck(), currentSource())
+    let deck = currentDeck()
+    const lines = settings.customInbox
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .slice(0, 24)
+    if (lines.length > 0) {
+      deck = lines.map((text, i) => ({
+        id: `inbox-${i + 1}`,
+        app: (['Gmail', 'Slack', 'WhatsApp', 'Calendar'][i % 4] ?? 'Gmail') as AppName,
+        sender: 'You',
+        text,
+        priority: /deadline|meeting|urgent|broken|review/i.test(text) ? 'must-handle' : 'can-ignore',
+        tone: /deadline|meeting|urgent|broken|review/i.test(text) ? 'urgent' : 'noise',
+      }))
+    }
+
+    const seed = settings.dailyChallenge ? dailySeed() : (() => {
+      const params = new URLSearchParams(window.location.search)
+      const urlSeed = Number(params.get('seed'))
+      return Number.isFinite(urlSeed) && urlSeed > 0 ? urlSeed : 0
+    })()
+    const source = settings.dailyChallenge || lines.length > 0 ? 'fallback' : currentSource()
+    const next = initialState(deck, source, settings.difficulty, seed)
     stateRef.current = next
-    setDeckSource(currentSource())
+    setDeckSource(source)
     setHud(snapshot(next))
     announce('Round started. Dismiss, defer, or do now.')
 
     loopRef.current = startLoop({
       stateRef,
       canvas,
-      onHud: (snapshotNext) => setHud(snapshotNext),
+      onHud: (snapshotNext) => {
+        setHud(snapshotNext)
+        if (settings.coachHints && Date.now() - lastHintAtRef.current > 6000) {
+          const hint = coachHint(stateRef.current)
+          if (hint) {
+            setActiveCoachHint(hint)
+            lastHintAtRef.current = Date.now()
+          }
+        }
+      },
       onEvent: (ev) => handleEvents([ev]),
     })
 
-    // Background-only: the round is already running on the local deck.
-    loadDeck((cards) => {
-      const current = stateRef.current
-      stateRef.current = { ...current, deck: cards, deckIndex: 0, deckSource: 'ai' }
-      setDeckSource('ai')
-      setHud(snapshot(stateRef.current))
-      announce('Fresh AI notifications loaded.')
-    })
-  }, [announce, handleEvents])
+    if (settings.aiInbox && lines.length > 0) {
+      rewriteInbox(lines, (cards) => {
+        const current = stateRef.current
+        if (current.phase !== 'playing') return
+        stateRef.current = { ...current, deck: cards, deckIndex: 0, deckSource: 'ai' }
+        setDeckSource('ai')
+        setHud(snapshot(stateRef.current))
+        announce('AI rewrote your inbox into cards.')
+      })
+    }
+
+    if (!settings.dailyChallenge && lines.length === 0) {
+      loadDeck((cards) => {
+        const current = stateRef.current
+        stateRef.current = { ...current, deck: cards, deckIndex: 0, deckSource: 'ai' }
+        setDeckSource('ai')
+        setHud(snapshot(stateRef.current))
+        announce('Fresh AI notifications loaded.')
+      })
+    }
+  }, [announce, handleEvents, settings])
 
   const playResolveEvent = useCallback(
-    (ev: ResolveEvent) => {
+    (ev: ResolveEvent, prevCombo: number) => {
       switch (ev.kind) {
         case 'dismiss-ok':
           good()
@@ -200,28 +302,37 @@ export default function App() {
       }
       const comboNow = stateRef.current.combo
       if (
+        comboNow > prevCombo &&
         (ev.kind === 'dismiss-ok' || ev.kind === 'do-now') &&
-        comboNow > 0 &&
         comboNow % 5 === 0
       ) {
         comboSound()
+        vibrate([15, 10, 15])
       }
     },
     [announce],
   )
 
   const doAction = useCallback(
-    (action: Action) => {
+    (action: Action, lanes?: number[]) => {
       const current = stateRef.current
       if (current.phase !== 'playing') return
-      const result = resolve(current, action)
+      let working = current
+      if (settings.coop && lanes) {
+        const target = lowestCardInLanes(current, lanes)
+        if (!target) return
+        working = { ...current, activeCardId: target.id }
+        stateRef.current = working
+      }
+      const prevCombo = working.combo
+      const result = resolve(working, action)
       if (!result.event) return
       stateRef.current = result.state
       setHud(snapshot(result.state))
-      playResolveEvent(result.event)
+      playResolveEvent(result.event, prevCombo)
       handleEvents(result.events)
     },
-    [handleEvents, playResolveEvent],
+    [handleEvents, playResolveEvent, settings.coop],
   )
 
   const doShield = useCallback(() => {
@@ -232,6 +343,7 @@ export default function App() {
     shieldHum()
     fxBanner('DND ON — SHIELD UP', 900)
     announce('Do Not Disturb active. Spawns paused, focus regenerating.')
+    vibrate([20, 10, 20])
   }, [announce])
 
   const cycleTarget = useCallback(() => {
@@ -273,6 +385,7 @@ export default function App() {
   const onCanvasPointerDown = useCallback((event: ReactPointerEvent<HTMLCanvasElement>) => {
     const current = stateRef.current
     if (current.phase !== 'playing') return
+    if (event.button !== 0) return
     const canvas = canvasRef.current
     if (!canvas) return
     const rect = canvas.getBoundingClientRect()
@@ -293,6 +406,8 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // Let browser/OS shortcuts (Ctrl/Cmd+L, Cmd+1, …) and key-repeat through untouched.
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       const phase = stateRef.current.phase
       const key = e.key
       const target = e.target as HTMLElement | null
@@ -309,8 +424,7 @@ export default function App() {
         return
       }
       if (phase === 'paused') {
-        if (key === 'Escape' || key === 'Enter' || key === ' ') {
-          if (key === 'Enter' && onButton) return
+        if (key === 'Escape' || ((key === 'Enter' || key === ' ') && !onButton)) {
           e.preventDefault()
           togglePause()
         } else if (key === 'm' || key === 'M') {
@@ -320,14 +434,14 @@ export default function App() {
       }
       if (key === '1' || key === 'j' || key === 'J' || key === 'ArrowLeft') {
         e.preventDefault()
-        doAction('dismiss')
+        doAction('dismiss', settings.coop ? [0, 1] : undefined)
       } else if (key === '2' || key === 'k' || key === 'K' || key === 'ArrowDown') {
         e.preventDefault()
-        doAction('defer')
+        doAction('defer', settings.coop ? [0, 1] : undefined)
       } else if (key === '3' || key === 'l' || key === 'L' || key === 'ArrowRight') {
         e.preventDefault()
-        doAction('do-now')
-      } else if (key === ' ' || key === 'Spacebar') {
+        doAction('do-now', settings.coop ? [2] : undefined)
+      } else if ((key === ' ' || key === 'Spacebar') && !onButton) {
         e.preventDefault()
         doShield()
       } else if (key === 'Tab') {
@@ -342,7 +456,11 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [startGame, doAction, doShield, cycleTarget, toggleMute, togglePause])
+  }, [startGame, doAction, doShield, cycleTarget, toggleMute, togglePause, settings])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', settings.reducedMotion)
+  }, [settings.reducedMotion])
 
   useEffect(
     () => () => {
@@ -352,7 +470,7 @@ export default function App() {
   )
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-[#070B14] text-slate-100 select-none">
+    <main className={`relative h-dvh w-full overflow-hidden bg-[#070B14] text-slate-100 select-none ${settings.colorblind ? 'colorblind' : ''}`}>
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full touch-none"
@@ -371,8 +489,16 @@ export default function App() {
             onPause={togglePause}
             onShield={doShield}
           />
-          <TouchControls onAction={doAction} />
+          <TouchControls
+            onAction={(action) =>
+              doAction(action, settings.coop ? (action === 'do-now' ? [2] : [0, 1]) : undefined)
+            }
+          />
         </>
+      )}
+
+      {hud.phase === 'playing' && (
+        <CoachToast hint={activeCoachHint} onDismiss={() => setActiveCoachHint(null)} />
       )}
 
       {hud.phase === 'start' && (
@@ -381,6 +507,11 @@ export default function App() {
           muted={muted}
           onToggleMute={toggleMute}
           deckSource={deckSource}
+          settings={settings}
+          onSettingsChange={(next) => {
+            setSettings(next)
+            saveSettings(next)
+          }}
         />
       )}
 
@@ -407,7 +538,14 @@ export default function App() {
       )}
 
       {hud.phase === 'over' && (
-        <GameOver hud={hud} best={best} isNewBest={isNewBest} onRetry={startGame} />
+        <GameOver
+          hud={hud}
+          best={best}
+          isNewBest={isNewBest}
+          newAchievements={newAchievements}
+          unlocked={unlocked}
+          onRetry={startGame}
+        />
       )}
 
       <div aria-live="polite" className="sr-only">

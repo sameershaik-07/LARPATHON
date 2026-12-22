@@ -2,10 +2,10 @@
 
 import { draw } from './render'
 import {
-  ACTION_LINE_MARGIN,
   HUD_HZ,
   MAX_FRAME_DELTA,
   STEP,
+  actionLineY,
   type GameState,
   type HudSnapshot,
 } from './state'
@@ -49,18 +49,27 @@ export function startLoop({ stateRef, canvas, onHud, onEvent }: LoopOptions): Lo
   resize()
   window.addEventListener('resize', resize, { passive: true })
 
+  const stop = (): void => {
+    running = false
+    cancelAnimationFrame(raf)
+    raf = 0
+    window.removeEventListener('resize', resize)
+  }
+
   const frame = (now: number): void => {
     if (!running) return
     const delta = Math.min(Math.max(0, (now - last) / 1000), MAX_FRAME_DELTA)
     last = now
 
+    const cssW = canvas.clientWidth || window.innerWidth
+    const cssH = canvas.clientHeight || window.innerHeight
     let state = stateRef.current
 
     if (state.phase === 'playing') {
       acc += delta
-      const actionLineY = Math.max(160, (canvas.clientHeight || window.innerHeight) - ACTION_LINE_MARGIN)
+      const lineY = actionLineY(cssH)
       while (acc >= STEP && state.phase === 'playing') {
-        const result = step(state, STEP, actionLineY)
+        const result = step(state, STEP, lineY)
         state = result.state
         stateRef.current = state
         acc -= STEP
@@ -70,8 +79,6 @@ export function startLoop({ stateRef, canvas, onHud, onEvent }: LoopOptions): Lo
       acc = 0
     }
 
-    const cssW = canvas.clientWidth || window.innerWidth
-    const cssH = canvas.clientHeight || window.innerHeight
     draw(ctx, state, cssW, cssH, now)
 
     hudAcc += delta
@@ -82,7 +89,7 @@ export function startLoop({ stateRef, canvas, onHud, onEvent }: LoopOptions): Lo
 
     if (state.phase === 'over') {
       onHud(snapshot(state))
-      running = false
+      stop()
       return
     }
     raf = requestAnimationFrame(frame)
@@ -90,11 +97,5 @@ export function startLoop({ stateRef, canvas, onHud, onEvent }: LoopOptions): Lo
 
   raf = requestAnimationFrame(frame)
 
-  return {
-    stop: () => {
-      running = false
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
-    },
-  }
+  return { stop }
 }

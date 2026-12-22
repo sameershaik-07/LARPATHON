@@ -1,0 +1,12 @@
+{
+  "name": "TABSTORM — Survive the Notification Flood",
+  "short_name": "TABSTORM",
+  "description": "A 90-second arcade game about triaging notifications while shipping one focused task.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

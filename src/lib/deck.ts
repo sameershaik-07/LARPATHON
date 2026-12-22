@@ -54,7 +54,31 @@ export function loadDeck(onAi: (cards: CardBase[]) => void): void {
   })()
 }
 
-/** Test hook: reset module state between tests. */
+let inboxInFlight = false
+
+export function rewriteInbox(lines: string[], onAi: (cards: CardBase[]) => void): void {
+  if (inboxInFlight || lines.length === 0) return
+  inboxInFlight = true
+  void (async () => {
+    try {
+      const response = await fetch('/api/ai?count=' + lines.length, {
+        method: 'POST',
+        signal: AbortSignal.timeout(5000),
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ inbox: lines }),
+      })
+      if (!response.ok) return
+      const body: unknown = await response.json()
+      if (!isValidResponse(body) || body.source !== 'ai') return
+      const cards = validateCards(body.cards, lines.length, 'inbox')
+      onAi(cards)
+    } catch {
+      // keep local heuristic deck
+    } finally {
+      inboxInFlight = false
+    }
+  })()
+}
 export function resetDeckForTests(): void {
   activeDeck = LOCAL_DECK
   source = 'fallback'

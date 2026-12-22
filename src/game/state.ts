@@ -19,6 +19,9 @@ export type Action = 'dismiss' | 'defer' | 'do-now'
 export type Phase = 'start' | 'playing' | 'paused' | 'over'
 export type Outcome = 'shipped' | 'burnout' | 'almost'
 export type DeckSource = 'ai' | 'fallback'
+export type Difficulty = 'student' | 'deadline' | 'crunch'
+export type Director = 'calm' | 'normal' | 'intense'
+
 export type Lane = 0 | 1 | 2
 
 export const PRIORITIES: readonly Priority[] = ['must-handle', 'can-ignore']
@@ -87,6 +90,15 @@ export interface GameState {
   deckIndex: number
   spawnTimer: number
   bossSpawned: boolean
+  difficulty: Difficulty
+  seed: number
+  rngState: number
+  director: Director
+  contextSwitches: number
+  dndUses: number
+  debtCreated: number
+  debtReturned: number
+  focusSamples: number[]
 }
 
 export interface HudSnapshot {
@@ -109,6 +121,11 @@ export interface HudSnapshot {
   deckSource: DeckSource
   debtCount: number
   activeCardId: string | null
+  contextSwitches: number
+  dndUses: number
+  debtCreated: number
+  debtReturned: number
+  focusSamples: number[]
 }
 
 // ---------------------------------------------------------------------------
@@ -146,11 +163,31 @@ export const MAX_FRAME_DELTA = 0.25
 export const HUD_HZ = 10
 export const MAX_CARDS = 12
 export const SPAWN_FIRST_DELAY = 0.6
+
+export interface DifficultyConfig {
+  spawnInterval: number
+  speed: number
+  focusRegen: number
+  progress: number
+  debtDelay: number
+  shieldCharges: number
+}
+
+export const DIFFICULTY_CONFIG: Record<Difficulty, DifficultyConfig> = {
+  student: { spawnInterval: 1, speed: 1, focusRegen: 1, progress: 1, debtDelay: 1, shieldCharges: 3 },
+  deadline: { spawnInterval: 0.85, speed: 1.15, focusRegen: 0.9, progress: 0.95, debtDelay: 0.9, shieldCharges: 2 },
+  crunch: { spawnInterval: 0.7, speed: 1.3, focusRegen: 0.8, progress: 0.9, debtDelay: 0.8, shieldCharges: 2 },
+}
 export const WAVE_COUNT = 5
 export const WAVE_DURATION = 18
 export const BOSS_AT = 72
 export const CARD_HEIGHT = 76
 export const CARD_GAP = 86
+
+/** Y coordinate (CSS px) of the action line for a given canvas height. */
+export function actionLineY(canvasHeight: number): number {
+  return Math.max(160, canvasHeight - ACTION_LINE_MARGIN)
+}
 
 export function isAppName(value: unknown): value is AppName {
   return typeof value === 'string' && (APP_NAMES as readonly string[]).includes(value)
@@ -180,7 +217,13 @@ export function createDeckCard(
   }
 }
 
-export function initialState(deck: CardBase[], deckSource: DeckSource): GameState {
+export function initialState(
+  deck: CardBase[],
+  deckSource: DeckSource,
+  difficulty: Difficulty = 'student',
+  seed: number = 0,
+): GameState {
+  const cfg = DIFFICULTY_CONFIG[difficulty]
   return {
     phase: 'playing',
     elapsed: 0,
@@ -196,7 +239,7 @@ export function initialState(deck: CardBase[], deckSource: DeckSource): GameStat
     missed: 0,
     flowSeconds: 0,
     handled: 0,
-    shieldCharges: SHIELD_CHARGES,
+    shieldCharges: cfg.shieldCharges,
     shieldUntil: 0,
     shieldCooldownUntil: 0,
     pendingDoNowUntil: 0,
@@ -206,6 +249,15 @@ export function initialState(deck: CardBase[], deckSource: DeckSource): GameStat
     deckIndex: 0,
     spawnTimer: SPAWN_FIRST_DELAY,
     bossSpawned: false,
+    difficulty,
+    seed,
+    rngState: seed || 1,
+    director: 'normal',
+    contextSwitches: 0,
+    dndUses: 0,
+    debtCreated: 0,
+    debtReturned: 0,
+    focusSamples: [],
   }
 }
 

@@ -447,6 +447,7 @@ function validateCards(raw: unknown, max: number, idPrefix = 'ai'): CardBase[] {
 
   const limit = Math.min(Math.max(1, Math.floor(max)), LIMITS.count)
   const out: CardBase[] = []
+  const usedIds = new Set<string>()
   for (let i = 0; i < list.length && out.length < limit; i += 1) {
     const item = list[i]
     if (!item || typeof item !== 'object') throw new Error('card is not an object')
@@ -461,8 +462,15 @@ function validateCards(raw: unknown, max: number, idPrefix = 'ai'): CardBase[] {
     const text = sanitizeText(o.text, LIMITS.text)
     if (!sender || !text) throw new Error('card sender/text empty')
     const rawId = typeof o.id === 'string' ? sanitizeText(o.id, LIMITS.id).replace(/[^a-zA-Z0-9_-]/g, '') : ''
+    let id = rawId || `${idPrefix}-${i + 1}`
+    if (usedIds.has(id)) {
+      let n = 2
+      while (usedIds.has(`${id}-${n}`)) n += 1
+      id = `${id}-${n}`
+    }
+    usedIds.add(id)
     out.push({
-      id: rawId || `${idPrefix}-${i + 1}`,
+      id,
       app: o.app,
       sender,
       text,
@@ -534,7 +542,18 @@ function interactionText(body: unknown): string {
   return out
 }
 
-async function callGemini(key: string, count: number): Promise<unknown> {
+function buildInboxPrompt(lines: string[], count: number): string {
+  return [
+    'Rewrite the following real notification snippets into safe, fictional arcade game cards.',
+    'Anonymize all people and organizations. Do not include links, phone numbers, or personal data.',
+    'Return ONLY a JSON object matching the provided schema.',
+    `Produce exactly ${count} cards (one per snippet where possible).`,
+    'Snippets:',
+    ...lines.map((line, i) => `${i + 1}. ${line}`),
+  ].join('\n')
+}
+
+async function callGemini(key: string, prompt: string): Promise<unknown> {
   const response = await fetch(GEMINI_URL, {
     method: 'POST',
     headers: {
@@ -544,7 +563,7 @@ async function callGemini(key: string, count: number): Promise<unknown> {
     },
     body: JSON.stringify({
       model: GEMINI_MODEL,
-      input: buildPrompt(count),
+      input: prompt,
       store: false,
       response_format: {
         type: 'text',
@@ -560,7 +579,7 @@ async function callGemini(key: string, count: number): Promise<unknown> {
   return parseJsonLoose(text)
 }
 
-async function callOpenRouter(key: string, count: number): Promise<unknown> {
+async function callOpenRouter(key: string, prompt: string): Promise<unknown> {
   const response = await fetch(OPENROUTER_URL, {
     method: 'POST',
     headers: {
@@ -570,7 +589,7 @@ async function callOpenRouter(key: string, count: number): Promise<unknown> {
     },
     body: JSON.stringify({
       model: OPENROUTER_MODEL,
-      messages: [{ role: 'user', content: buildPrompt(count) }],
+      messages: [{ role: 'user', content: prompt }],
       response_format: {
         type: 'json_schema',
         json_schema: { name: 'tabstorm_cards', strict: true, schema: CARD_SCHEMA },
@@ -601,19 +620,40 @@ function jsonResponse(data: DeckResponse): Response {
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    const count = clampCount(new URL(request.url).searchParams.get('count'))
-    if (request.method !== 'GET') return jsonResponse(fallback(count))
+    const url = new URL(request.url)
+    const count = clampCount(url.searchParams.get('count'))
+    let inboxLines: string[] | null = null
+    if (request.method === 'POST') {
+      try {
+        const body = (await request.json()) as { inbox?: unknown; count?: unknown }
+        if (Array.isArray(body.inbox)) {
+          inboxLines = body.inbox.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 90)).slice(0, 24)
+        }
+        if (typeof body.count === 'number') {
+          // allow override
+        }
+      } catch {
+        return jsonResponse(fallback(count))
+      }
+    } else if (request.method !== 'GET') {
+      return jsonResponse(fallback(count))
+    }
+    const inboxCount = inboxLines && inboxLines.length > 0 ? inboxLines.length : count
+    const finalCount = clampCount(String(inboxCount))
     try {
       const geminiKey = process.env.GEMINI_API_KEY
       const openRouterKey = process.env.OPENROUTER_API_KEY
       let raw: unknown = null
-      if (geminiKey) raw = await callGemini(geminiKey, count)
-      else if (openRouterKey) raw = await callOpenRouter(openRouterKey, count)
-      if (raw === null) return jsonResponse(fallback(count))
-      const cards = validateCards(raw, count, `ai-${Date.now().toString(36)}`)
+      const prompt = inboxLines && inboxLines.length > 0
+        ? buildInboxPrompt(inboxLines, finalCount)
+        : buildPrompt(finalCount)
+      if (geminiKey) raw = await callGemini(geminiKey, prompt)
+      else if (openRouterKey) raw = await callOpenRouter(openRouterKey, prompt)
+      if (raw === null) return jsonResponse(fallback(finalCount))
+      const cards = validateCards(raw, finalCount, `ai-${Date.now().toString(36)}`)
       return jsonResponse({ cards, source: 'ai', generatedAt: Date.now() })
     } catch {
-      return jsonResponse(fallback(count))
+      return jsonResponse(fallback(finalCount))
     }
   },
 }

@@ -6,6 +6,55 @@ Dates are in IST; the hackathon runs 11:45 AM–6:00 PM IST, Dec 22 2026.
 
 ## [Unreleased]
 
+### Added — 2026-12-22 (remaining upgrades batch 2)
+
+- Adaptive AI Director: calm/normal/intense pressure scaling based on focus, misses, and combo.
+- Ghost replay: best-run focus timeline overlay in Focus Report.
+- Co-op Standup mode: split lane ownership and CO-OP HUD badge.
+- Localization: English/Hindi toggle with translated key UI strings.
+- Screen-reader mode: richer aria-live announcements.
+- AI inbox rewrite: POST endpoint and client opt-in rewrite flow.
+
+### Added — 2026-12-22 (remaining upgrades batch)
+
+- Difficulty presets (Student / Deadline / Crunch) with config-driven spawn speed, focus regen, progress, debt delay, DND charges.
+- Daily seeded challenge mode (date-based seed, seeded spawn RNG, daily best storage, URL seed loading).
+- Settings panel: difficulty, reduced motion, colorblind palette, coach hints, daily challenge, focus reminder, custom inbox.
+- Custom inbox deck (client-side, privacy-first) with heuristic priority detection.
+- Colorblind CSS filter and manual reduced-motion class.
+- Focus prescription copy button and async challenge link button on Game Over.
+- Browser notification reminder support (opt-in).
+
+### Added — 2026-12-22 (Option 2: best demo upgrades)
+
+- Focus Report: post-round SVG focus timeline plus lowest/average/peak focus, context switches, DND uses, debt returned, and a recommendation.
+- Coach Hints: rate-limited, rule-based, dismissible in-game toasts.
+- Share Card: client-generated 1200×630 PNG score card with Web Share/download fallback.
+- Round summary tracking in `GameState` and `HudSnapshot` (context switches, DND uses, debt created/returned, focus samples).
+
+### Added — 2026-12-22 (hackathon-winning upgrades)
+
+- Local achievement system (`src/lib/achievements.ts`): 5 badges (First Ship, Clean Inbox,
+  Flow State, Deep Work, No Snooze Debt) persisted in localStorage, surfaced on Start and Game Over.
+- Share-score button on Game Over using Web Share API with clipboard fallback.
+- Mobile haptic feedback for lands, boss burst, shield, combo milestones and round outcomes.
+- Combo multiplier readout in the HUD (`×1.0` … `×3.0`).
+- Achievement counter on the Start Screen.
+
+### Fixed — 2026-12-22 (full-code audit)
+
+- `validateCards` (client shared copy + `api/ai.ts` inline mirror) now dedupes repeated card ids
+  and avoids generated-id collisions, per SRS §7.
+- Deck wrap cycles suffix spawned card ids (`-c2`, `-c3`, …) so repeated deck items stay unique.
+- Boss burst and snooze-debt re-entry now respect `MAX_CARDS = 12` (debt pair stays queued if the
+  screen lacks 2 free slots); regular spawns keep their existing cap.
+- `resolve()` clears stale `activeCardId`; canvas particles/screen shake honor
+  `prefers-reduced-motion`; loop/action-line Y helper shared by loop and render.
+- Combo milestone SFX no longer re-fires at the combo cap; only fires when combo increases to a
+  multiple of 5. Keyboard handler ignores modifier/repeat keys and leaves Enter/Space on focused
+  buttons to the button; canvas pointer-down ignores non-primary buttons.
+- Added 7 regression tests (57 total).
+
 ### Changed — 2026-12-22 (docs reconciled with live upstream docs)
 
 - Stack pins updated across SRS §2, README, AGENTS, build plan, guide, CONTRIBUTING: Vite 8.4,

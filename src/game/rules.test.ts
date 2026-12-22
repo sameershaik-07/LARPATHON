@@ -360,6 +360,52 @@ describe('step — spawning, waves, boss, debt, landing, outcomes', () => {
     expect((first?.y ?? 0) - (second?.y ?? 0)).toBeCloseTo(86)
   })
 
+  it('keeps unique ids when a short deck wraps across spawn cycles', () => {
+    const state = mk({
+      deck: DECK,
+      deckIndex: 0,
+      spawnTimer: 0,
+      cards: [],
+      elapsed: 1,
+    })
+    const { state: next } = step(state, 20, 5000, () => 0.1)
+    expect(next.cards).toHaveLength(12)
+    expect(new Set(next.cards.map((c) => c.id)).size).toBe(12)
+  })
+
+  it('never exceeds MAX_CARDS when the boss burst fires', () => {
+    const existing = Array.from({ length: 10 }, (_, i) =>
+      card({ id: `e-${i}`, priority: 'can-ignore', y: 100, speed: 0 }),
+    )
+    const state = mk({
+      elapsed: 71.9,
+      deck: DECK,
+      spawnTimer: 30,
+      cards: existing,
+      wave: 4,
+    })
+    const { state: next, events } = step(state, 0.2, 5000, () => 0.5)
+    expect(events).toContainEqual({ type: 'boss' })
+    expect(next.cards).toHaveLength(12)
+  })
+
+  it('holds a debt pair in the queue when the screen is full', () => {
+    const existing = Array.from({ length: 11 }, (_, i) =>
+      card({ id: `e-${i}`, priority: 'can-ignore', y: 100, speed: 0 }),
+    )
+    const debt = card({
+      id: 'd1',
+      priority: 'can-ignore',
+      isDebt: true,
+      reenterAt: 2,
+    })
+    const state = quiet({ elapsed: 1.9, cards: existing, debt: [debt] })
+    const { state: next, events } = step(state, 0.2, 5000)
+    expect(events.some((e) => e.type === 'debt-return')).toBe(false)
+    expect(next.debt).toHaveLength(1)
+    expect(next.cards).toHaveLength(11)
+  })
+
   it('applies landing penalties: normal 8, must-handle 14, debt 12 and resets combo', () => {
     const base = { y: 480, speed: 100, lane: 0 as const }
     const normal = step(
@@ -449,5 +495,15 @@ describe('computeScore & snapshot', () => {
     expect(s.shieldCooldownLeft).toBeCloseTo(7.5)
     expect(s.progress).toBeCloseTo(33.4)
     expect(s.phase).toBe('playing')
+  })
+})
+
+describe('round summary', () => {
+  it('tracks context switches and DND uses in the round summary', () => {
+    const state = mk({ focus: 80, cards: [card({ priority: 'must-handle' })] })
+    const first = resolve(state, 'do-now')
+    expect(first.state.contextSwitches).toBe(1)
+    const shielded = activateShield(first.state)
+    expect(shielded.state.dndUses).toBe(1)
   })
 })

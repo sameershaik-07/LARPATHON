@@ -27,6 +27,28 @@ export function setStoredMuted(muted: boolean): void {
   safeSet(MUTED_KEY, muted ? '1' : '0')
 }
 
+const BEST_RUN_KEY = 'tabstorm.bestRun'
+
+export function getBestRun(): number[] {
+  try {
+    const raw = window.localStorage.getItem(BEST_RUN_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((x): x is number => typeof x === 'number')
+  } catch {
+    return []
+  }
+}
+
+export function setBestRun(samples: readonly number[]): void {
+  try {
+    window.localStorage.setItem(BEST_RUN_KEY, JSON.stringify([...samples]))
+  } catch {
+    // ignore
+  }
+}
+
 export function getStoredBest(): number {
   const raw = Number(safeGet(BEST_KEY))
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0
@@ -34,4 +56,15 @@ export function getStoredBest(): number {
 
 export function setStoredBest(score: number): void {
   safeSet(BEST_KEY, String(Math.max(0, Math.floor(score))))
+}
+
+const DAILY_BEST_PREFIX = 'tabstorm.dailyBest.'
+
+export function getDailyBest(seed: number): number {
+  const raw = Number(safeGet(`${DAILY_BEST_PREFIX}${seed}`))
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0
+}
+
+export function setDailyBest(seed: number, score: number): void {
+  safeSet(`${DAILY_BEST_PREFIX}${seed}`, String(Math.max(0, Math.floor(score))))
 }

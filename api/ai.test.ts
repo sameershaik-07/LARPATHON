@@ -163,6 +163,20 @@ describe('GET /api/ai — Gemini Interactions API path', () => {
     expect((await call('?count=1')).cards).toHaveLength(1)
     expect((await call('?count=2')).cards).toHaveLength(2)
   })
+
+  it('dedupes duplicate card ids from the provider', async () => {
+    process.env.GEMINI_API_KEY = 'test-key'
+    const dup = {
+      cards: [
+        { ...GOOD_CARDS.cards[0], id: 'same' },
+        { ...GOOD_CARDS.cards[1], id: 'same' },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => geminiReply(dup)))
+    const body = await call('?count=2')
+    expect(body.source).toBe('ai')
+    expect(body.cards.map((c) => c.id)).toEqual(['same', 'same-2'])
+  })
 })
 
 describe('GET /api/ai — OpenRouter path', () => {

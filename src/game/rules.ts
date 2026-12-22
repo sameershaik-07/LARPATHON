@@ -9,6 +9,7 @@ import {
   DEBT_LIMIT,
   DEFER_DELAY,
   DEFER_PTS,
+  DIFFICULTY_CONFIG,
   DISMISS_BASE_PTS,
   DISMISS_GAIN,
   DISMISS_MISS_PENALTY,
@@ -125,6 +126,18 @@ export function getActiveCard(state: GameState): Card | null {
 }
 
 /** Tab order: lowest card first, then the next one above it, wrapping around. */
+export function lowestCardInLanes(state: GameState, lanes: readonly number[]): Card | null {
+  const allowed = new Set(lanes)
+  const candidates = state.cards.filter((c) => allowed.has(c.lane))
+  if (candidates.length === 0) return null
+  let lowest: Card | null = null
+  for (const c of candidates) {
+    if (!lowest || c.y > lowest.y) lowest = c
+  }
+  return lowest
+}
+
+/** Tab order: lowest card first, then the next one above it, wrapping around. */
 export function cycleActiveCard(state: GameState): string | null {
   if (state.cards.length === 0) return null
   const ordered = [...state.cards].sort((a, b) => b.y - a.y)
@@ -161,11 +174,21 @@ export function resolve(state: GameState, action: Action): ResolveResult {
   }
 
   const events: StepEvent[] = []
+  const cfg = DIFFICULTY_CONFIG[state.difficulty]
+  const activeStillExists =
+    state.activeCardId !== null &&
+    state.activeCardId !== target.id &&
+    state.cards.some((c) => c.id === state.activeCardId)
   const next: GameState = {
     ...state,
     cards: state.cards.filter((c) => c.id !== target.id).map((c) => ({ ...c })),
     debt: state.debt.map((c) => ({ ...c })),
-    activeCardId: state.activeCardId === target.id ? null : state.activeCardId,
+    activeCardId: activeStillExists ? state.activeCardId : null,
+    contextSwitches: state.contextSwitches,
+    dndUses: state.dndUses,
+    debtCreated: state.debtCreated,
+    debtReturned: state.debtReturned,
+    focusSamples: state.focusSamples,
   }
 
   let kind: ResolveKind
@@ -175,6 +198,8 @@ export function resolve(state: GameState, action: Action): ResolveResult {
   let bestStreak = state.bestStreak
   let missed = state.missed
   let handled = state.handled
+  let contextSwitches = state.contextSwitches
+  let debtCreated = state.debtCreated
 
   const bumpCombo = () => {
     combo = Math.min(combo + 1, COMBO_CAP)
@@ -199,9 +224,11 @@ export function resolve(state: GameState, action: Action): ResolveResult {
   } else if (effectiveAction === 'defer') {
     kind = 'defer'
     points = DEFER_PTS
-    next.debt.push({ ...target, isDebt: true, reenterAt: state.elapsed + DEFER_DELAY })
+    next.debt.push({ ...target, isDebt: true, reenterAt: state.elapsed + DEFER_DELAY * cfg.debtDelay })
+    debtCreated += 1
   } else {
     // do-now (also debt auto Do Now)
+    contextSwitches += 1
     next.pendingDoNowUntil = state.elapsed + DO_NOW_LOCK
     if (target.priority === 'must-handle') {
       kind = 'do-now'
@@ -222,6 +249,8 @@ export function resolve(state: GameState, action: Action): ResolveResult {
   next.bestStreak = bestStreak
   next.missed = missed
   next.handled = handled
+  next.contextSwitches = contextSwitches
+  next.debtCreated = debtCreated
 
   const event: ResolveEvent = {
     kind,
@@ -251,6 +280,7 @@ export function activateShield(state: GameState): { state: GameState; activated:
       shieldCharges: state.shieldCharges - 1,
       shieldUntil: state.elapsed + SHIELD_MS / 1000,
       shieldCooldownUntil: state.elapsed + SHIELD_COOLDOWN_MS / 1000,
+      dndUses: state.dndUses + 1,
     },
     activated: true,
   }
@@ -273,7 +303,38 @@ export function step(
     ...state,
     cards: state.cards.map((c) => ({ ...c })),
     debt: state.debt.map((c) => ({ ...c })),
+    contextSwitches: state.contextSwitches,
+    dndUses: state.dndUses,
+    debtCreated: state.debtCreated,
+    debtReturned: state.debtReturned,
+    focusSamples: [...state.focusSamples],
+    rngState: state.rngState,
+    director: state.director,
   }
+
+  const cfg = DIFFICULTY_CONFIG[state.difficulty]
+
+  const director: 'calm' | 'normal' | 'intense' =
+    state.focus < 40 || state.missed >= 4
+      ? 'calm'
+      : state.focus > 75 && state.combo >= 5 && state.missed <= 1
+        ? 'intense'
+        : 'normal'
+  next.director = director
+  const dir =
+    director === 'calm'
+      ? { spawn: 1.15, speed: 0.9, progress: 1.05, focus: 1.1 }
+      : director === 'intense'
+        ? { spawn: 0.85, speed: 1.1, progress: 0.95, focus: 0.95 }
+        : { spawn: 1, speed: 1, progress: 1, focus: 1 }
+
+  // Seeded RNG, unless caller overrides (tests).
+  let rngState = state.rngState
+  const seeded = (): number => {
+    rngState = (rngState * 1664525 + 1013904223) >>> 0
+    return rngState / 0x100000000
+  }
+  const random = rng === Math.random ? seeded : rng
 
   const elapsed = state.elapsed + dt
   next.elapsed = elapsed
@@ -288,7 +349,7 @@ export function step(
 
   // Focus regeneration
   let focus = clamp(
-    state.focus + (shielded ? DND_REGEN : FOCUS_REGEN) * dt,
+    state.focus + (shielded ? DND_REGEN * cfg.focusRegen : FOCUS_REGEN * cfg.focusRegen) * dt,
     0,
     FOCUS_MAX,
   )
@@ -298,7 +359,7 @@ export function step(
   let progress = state.progress
   let flowSeconds = state.flowSeconds
   if (state.focus >= FLOW_THRESHOLD && elapsed >= state.pendingDoNowUntil) {
-    progress = clamp(progress + PROGRESS_RATE * streakMult(state.combo) * dt, 0, 100)
+    progress = clamp(progress + PROGRESS_RATE * cfg.progress * streakMult(state.combo) * dt, 0, 100)
     flowSeconds += dt
   }
   next.progress = progress
@@ -307,13 +368,18 @@ export function step(
   // Regular spawns (stopped while DND is active)
   if (!shielded) {
     let spawnTimer = state.spawnTimer - dt
-    const interval = spawnInterval(wave)
+    const interval = spawnInterval(wave) * cfg.spawnInterval * dir.spawn
     while (spawnTimer <= 0) {
       if (next.cards.length < MAX_CARDS && next.deck.length > 0) {
         const base = next.deck[next.deckIndex % next.deck.length]
         if (base) {
-          const lane = Math.min(2, Math.floor(rng() * 3)) as Lane
-          next.cards.push(createDeckCard(base, lane, waveSpeed(wave)))
+          const lane = Math.min(2, Math.floor(random() * 3)) as Lane
+          const cycle = Math.floor(next.deckIndex / next.deck.length)
+          next.cards.push(
+            createDeckCard(base, lane, waveSpeed(wave) * cfg.speed * dir.speed, {
+              idSuffix: cycle > 0 ? `-c${cycle + 1}` : undefined,
+            }),
+          )
           next.deckIndex += 1
         }
       }
@@ -326,10 +392,11 @@ export function step(
     if (bossDue(elapsed, state.bossSpawned)) {
       const burst = bossPicks(next.deck, next.deckIndex)
       burst.cards.forEach((pick, i) => {
+        if (next.cards.length >= MAX_CARDS) return
         const lane = (i % 3) as Lane
         const row = Math.floor(i / 3)
         next.cards.push(
-          createDeckCard(pick, lane, waveSpeed(wave), {
+          createDeckCard(pick, lane, waveSpeed(wave) * cfg.speed * dir.speed, {
             y: -CARD_HEIGHT - row * CARD_GAP,
           }),
         )
@@ -344,7 +411,12 @@ export function step(
       const remaining: Card[] = []
       for (const debtCard of next.debt) {
         if (debtCard.reenterAt !== undefined && debtCard.reenterAt <= elapsed) {
-          const speed = waveSpeed(wave)
+          // Debt returns as a stacked pair; hold it in the queue if the screen is full.
+          if (next.cards.length + 2 > MAX_CARDS) {
+            remaining.push(debtCard)
+            continue
+          }
+          const speed = waveSpeed(wave) * cfg.speed * dir.speed
           next.cards.push(
             createDeckCard(debtCard, debtCard.lane, speed, {
               isDebt: true,
@@ -358,6 +430,7 @@ export function step(
             }),
           )
           events.push({ type: 'debt-return', lane: debtCard.lane })
+          next.debtReturned += 1
         } else {
           remaining.push(debtCard)
         }
@@ -392,6 +465,10 @@ export function step(
   next.cards = survivors
   next.focus = focus
   next.combo = combo
+  next.rngState = rngState
+  if (Math.floor(elapsed) > Math.floor(state.elapsed) && next.focusSamples.length < 95) {
+    next.focusSamples.push(Math.round(focus))
+  }
 
   if (next.activeCardId && !next.cards.some((c) => c.id === next.activeCardId)) {
     next.activeCardId = null
@@ -425,5 +502,10 @@ export function snapshot(state: GameState): HudSnapshot {
     deckSource: state.deckSource,
     debtCount: state.debt.length,
     activeCardId: state.activeCardId,
+    contextSwitches: state.contextSwitches,
+    dndUses: state.dndUses,
+    debtCreated: state.debtCreated,
+    debtReturned: state.debtReturned,
+    focusSamples: state.focusSamples,
   }
 }

@@ -72,6 +72,10 @@ body {
   animation: rise-in 220ms ease-out both;
 }
 
+ .colorblind {
+  filter: contrast(1.15) saturate(0.8);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scanlines {
     display: none;
@@ -86,4 +90,15 @@ body {
   * {
     scroll-behavior: auto !important;
   }
+}
+
+html.reduce-motion .scanlines {
+  display: none;
+}
+html.reduce-motion .pulse-soft,
+html.reduce-motion .rise-in {
+  animation: none;
+}
+html.reduce-motion .bar-fill {
+  transition: none;
 }

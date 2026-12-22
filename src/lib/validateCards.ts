@@ -43,6 +43,7 @@ export function validateCards(raw: unknown, max: number, idPrefix = 'ai'): CardB
 
   const limit = Math.min(Math.max(1, Math.floor(max)), LIMITS.count)
   const out: CardBase[] = []
+  const usedIds = new Set<string>()
   for (let i = 0; i < list.length && out.length < limit; i += 1) {
     const item = list[i]
     if (!item || typeof item !== 'object') throw new Error('card is not an object')
@@ -56,7 +57,13 @@ export function validateCards(raw: unknown, max: number, idPrefix = 'ai'): CardB
     const sender = sanitizeText(o.sender, LIMITS.sender)
     const text = sanitizeText(o.text, LIMITS.text)
     if (!sender || !text) throw new Error('card sender/text empty')
-    const id = (typeof o.id === 'string' && sanitizeId(o.id)) || `${idPrefix}-${i + 1}`
+    let id = (typeof o.id === 'string' && sanitizeId(o.id)) || `${idPrefix}-${i + 1}`
+    if (usedIds.has(id)) {
+      let n = 2
+      while (usedIds.has(`${id}-${n}`)) n += 1
+      id = `${id}-${n}`
+    }
+    usedIds.add(id)
     out.push({
       id,
       app: o.app,

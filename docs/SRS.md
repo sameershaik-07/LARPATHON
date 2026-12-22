@@ -169,8 +169,10 @@ after replying to someone; it is the only reason progress pauses while focus is 
 `step(state, dt)` (pure, called per fixed tick):
 1. `elapsed += dt`; if `elapsed ≥ ROUND_SECONDS` → `outcome = progress ≥ 100 ? "shipped" : "almost"`.
 2. If `shield active`: `focus += 6*dt`, no spawns; else `focus += 1.5*dt`.
-3. Spawn scheduler: `waves.ts` decides lane/app/priority from the deck, y=0, `speed = wave.speed`.
-4. Re-enter debt cards whose `reenterAt ≤ elapsed` (2 stacked cards per debt item).
+3. Spawn scheduler: `waves.ts` decides lane/app/priority from the deck, y=0, `speed = wave.speed`
+   (regular spawns, the t=72 boss burst and debt returns all respect `MAX_CARDS = 12` on screen).
+4. Re-enter debt cards whose `reenterAt ≤ elapsed` (2 stacked cards per debt item; if fewer than 2
+   slots are free the item stays queued until the screen has room).
 5. Move cards `y += speed*dt`; any `y ≥ ACTION_LINE_Y` → apply `LAND_PENALTY`, combo reset, remove.
 6. If `focus ≥ FLOW_THRESHOLD` and `elapsed ≥ pendingDoNowUntil`,
    `progress += PROGRESS_RATE * streakMult * dt`, `flowSeconds += dt`.
@@ -190,7 +192,8 @@ after replying to someone; it is the only reason progress pauses while focus is 
 | 4 | 54–71 | 0.85 s | 195 px/s | Mixed lanes, stacked debt |
 | 5 | 72–89 | 0.65 s | 230 px/s | **`@everyone` boss burst** at t=72: 6 cards, ≥2 must-handle |
 
-Boss burst is a one-time `spawnBurst(state, 6)` call; afterwards the wave-5 scheduler continues.
+Boss burst is a one-time `spawnBurst(state, 6)` call (capped by free slots so the screen never
+exceeds `MAX_CARDS`); afterwards the wave-5 scheduler continues.
 
 ---
 

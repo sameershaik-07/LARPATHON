@@ -55,6 +55,11 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 | 2026-12-22 | Vercel link + production deploy | ✅ project `tabstorm` created, GitHub auto-deploy connected, `https://tabstorm.vercel.app` live |
 | 2026-12-22 | Live smoke test (Playwright CLI, real browser) | ✅ Start Screen 3 lines + big Play, `/api/ai` 200 fallback (no key), no console errors, 360 px no h-scroll, 48 px touch targets, offline mid-game runs with no freeze, GameOver + Play Again works |
 | 2026-12-22 | UI pass: dynamic score pops, bar glow, entrance fade, responsive HUD, combo re-animation, narrow-card tag, safe-area padding | ✅ typecheck + 50 tests + build + lint clean; live smoke 0 console errors on desktop + mobile |
+| 2026-12-22 | Full-code audit fixes: id dedupe (client + `/api/ai`), unique deck-wrap ids, `MAX_CARDS` cap for boss/debt, reduced-motion canvas FX, combo SFX milestone guard, keyboard/pointer guards, shared action-line helper | ✅ `npm test` 57/57, `npm run typecheck` clean, `npm run lint` clean, `npm run build` clean |
+| 2026-12-22 | Hackathon-winning upgrades: achievements (5 local badges), share-score button, mobile haptics, combo multiplier HUD, achievement counters on start screen | ✅ `npm test` 59/59, typecheck/lint/build clean |
+| 2026-12-22 | Option 2 upgrades implemented: Focus Report, Coach Hints, Share Card; round summary tracking in state/rules; 62 tests | ✅ `npm test` 62/62, typecheck/lint/build clean |
+| 2026-12-22 | Full upgrade batch: difficulty presets, daily seeded challenge, custom inbox, settings panel, colorblind/reduced-motion modes, focus prescription, async challenge links, browser notification reminders, URL seed loading | ✅ `npm test` 62/62, typecheck/lint/build clean |
+| 2026-12-22 | Remaining upgrades batch: adaptive director, ghost replay, co-op standup, localization (EN/HI), screen-reader mode, AI inbox rewrite endpoint | ✅ `npm test` 62/62, typecheck/lint/build clean |
 | — | `npm run typecheck` / `npm test` / `npm run build` | ✅ 50/50 tests, clean typecheck and build |
 | — | Offline / rate-limit / `/api/ai` 200 checks | ⬜ pending deploy, see `docs/BACKEND_AUDIT.md` §3 |
 
