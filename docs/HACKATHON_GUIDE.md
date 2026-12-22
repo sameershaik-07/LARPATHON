@@ -21,7 +21,7 @@ throttle alarms, oscillator beeps), and every mechanic is a real coping strategy
 
 | # | Constraint | How TABSTORM satisfies it |
 |---|---|---|
-| F1 | Vite + React + TypeScript + Tailwind CSS | `npm create vite@latest . -- --template react-ts` + `tailwindcss@3` |
+| F1 | Vite + React + TypeScript + Tailwind CSS | `npm create vite@latest . -- --template react-ts` + `tailwindcss @tailwindcss/vite` |
 | F2 | `requestAnimationFrame` (or React interval + `<canvas>`) for smooth bars / waveforms / falling cards | One canvas, fixed 1/60 s rAF loop, falling cards + HUD bars |
 | F3 | Native Web Audio API (tiny oscillator functions) for beeps, throttle alarms, clicks — **zero audio files** | `src/audio/osc.ts`; `AudioContext` on first user gesture |
 | F4 | Zero login wall: crisp Start Screen, 3-line How to Play, big Play button | `StartScreen.tsx` — no auth, no loading screen |

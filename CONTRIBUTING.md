@@ -26,7 +26,7 @@ before starting.
 ## 3. Verification gates (before every push)
 
 ```bash
-npm run typecheck     # tsc --noEmit, strict, no any
+npm run typecheck     # tsc -b (project references), strict, no any
 npm test              # vitest run — pure rules + waves
 npm run build         # production bundle
 ```

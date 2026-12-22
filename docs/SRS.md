@@ -1,6 +1,6 @@
 # TABSTORM — Software Requirements Specification (SRS)
 
-**Version:** 1.0 · **Date:** 2026-12-22 · **Stack:** Vite 6 / React 18.3 / TS 5.6 strict / Tailwind 3.4 / Vercel serverless
+**Version:** 1.1 · **Date:** 2026-12-22 · **Stack:** Vite 8.4 / React 19.3 / TS 7.1 strict / Tailwind 4.3 / Vercel serverless
 Companion docs: `docs/PRD.md` (what), `AGENTS.md` (how to work), `DESIGN.md` (look & feel).
 
 ---
@@ -12,7 +12,7 @@ Companion docs: `docs/PRD.md` (what), `AGENTS.md` (how to work), `DESIGN.md` (lo
 ```
   BROWSER (judge's tab)                            VERCEL PROJECT
  ┌───────────────────────────────────────┐      ┌──────────────────────────────┐
- │ React 18 + Tailwind (DOM overlays)    │      │ Static Vite build (dist/)    │
+ │ React 19 + Tailwind 4 (DOM overlays)  │      │ Static Vite build (dist/)    │
  │   StartScreen | Hud | GameOver        │◄─────│ CDN, SPA fallback rewrite    │
  │          ▲ 10 Hz snapshot             │      └──────────────┬───────────────┘
  │          │                           │                     │
@@ -49,22 +49,24 @@ Companion docs: `docs/PRD.md` (what), `AGENTS.md` (how to work), `DESIGN.md` (lo
 
 | Layer | Choice |
 |---|---|
-| Build | `npm create vite@latest . -- --template react-ts` (Vite 6) |
-| UI | React 18.3 + Tailwind CSS 3.4 (`tailwindcss@3 postcss autoprefixer`, `npx tailwindcss init -p`) |
-| Language | TypeScript 5.6 `strict`, no `any` |
+| Build | `npm create vite@latest . -- --template react-ts` → **Vite 8.4** template (ships React 19.3, TS ~7.1, oxlint) |
+| UI | **Tailwind CSS 4.3** via `@tailwindcss/vite` plugin: `npm i tailwindcss @tailwindcss/vite`, `tailwindcss()` in `vite.config.ts`, `@import "tailwindcss";` in `src/index.css`. No `tailwind.config.js` / `postcss.config.js` needed |
+| Language | TypeScript ~7.1 (template default) `strict`, no `any` |
 | Simulation | `requestAnimationFrame` + fixed-timestep accumulator |
 | Rendering | HTML5 `<canvas>` 2D, `devicePixelRatio`-aware |
 | Audio | Web Audio API `OscillatorNode` + `GainNode` envelopes; zero files |
-| Tests | `vitest` (dev dep) on `src/game/rules.ts` + `src/game/waves.ts` only |
-| Serverless | `api/ai.ts`, Vercel default-export handler, Node runtime, TS auto-detected |
-| AI | Gemini (`GEMINI_API_KEY`) or OpenRouter (`OPENROUTER_API_KEY`), JSON-mode prompt |
+| Tests | `vitest@5` (dev dep) on `src/game/rules.ts` + `src/game/waves.ts` only |
+| Serverless | `api/ai.ts`, Vercel standalone function using the Web-standard `export default { fetch(request) }` (or named `GET`) — **not** the legacy `(req, res)` handler; Node runtime, TS auto-detected |
+| AI | Gemini **Interactions API** (`GEMINI_API_KEY`, `gemini-helium`) or OpenRouter (`OPENROUTER_API_KEY`), structured JSON output via `response_format` |
 | Hosting | Vercel Hobby; `git push` on `main` redeploys; optional custom domain |
 | Config | `vercel.json` = SPA fallback only; `.env*` in `.gitignore`, `!.env.example` |
 
-`package.json` scripts (add the first two; Vite supplies the rest):
+`package.json`: the template ships `dev`, `build` (`tsc -b && vite build`), `lint` (`oxlint`),
+`preview`; **add** `"typecheck": "tsc -b"` (the template's solution-style tsconfig uses project
+references, so `tsc --noEmit` on the root is not enough) and `"test": "vitest run"`.
 ```json
-{ "dev": "vite", "typecheck": "tsc --noEmit", "test": "vitest run",
-  "build": "tsc -b && vite build", "preview": "vite preview" }
+{ "dev": "vite", "build": "tsc -b && vite build", "lint": "oxlint", "preview": "vite preview",
+  "typecheck": "tsc -b", "test": "vitest run" }
 ```
 
 ---
@@ -204,43 +206,76 @@ leaderboard). `combo` resets on any wrong play or landed card; `bestStreak` keep
 
 ## 7. Serverless API (`api/ai.ts`)
 
+Vercel standalone functions use the Web-standard `Request`/`Response` API. Keep shared modules
+**outside** the root `api/` directory (`src/` is fine) — every supported file directly under `api/`
+is deployed as its own function.
+
 ```ts
-// Vercel: default export (req, res). NO imports from src/ runtime code.
-export default async function handler(req, res) {
-  if (req.method !== "GET") return res.status(200).json(fallback());
-  const count = clampCount(req.query.count);          // 1..24, default 24
-  res.setHeader("Cache-Control", "no-store");
-  try {
-    const key = process.env.GEMINI_API_KEY ?? process.env.OPENROUTER_API_KEY;
-    if (!key) return res.status(200).json(fallback());
-    const r = await fetch(PROVIDER_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      body: JSON.stringify(buildPrompt(count)),
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!r.ok) return res.status(200).json(fallback());
-    const parsed = validate(extractJson(await r.json()), count); // throws on bad shape
-    return res.status(200).json({ cards: parsed, source: "ai", generatedAt: Date.now() });
-  } catch {
-    return res.status(200).json(fallback());   // timeout, 429, malformed JSON, network
-  }
-}
+// api/ai.ts — Vercel standalone function: Web-standard Request -> Response.
+import { LOCAL_DECK } from "../src/data/localFallback";
+
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const GEMINI_MODEL = "gemini-helium";
+
+// JSON Schema sent as response_format.schema (array of card objects, enums for app/priority/tone).
+const CARD_SCHEMA = { /* type: "array", items: { type: "object", properties: {...}, required: [...] } */ };
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const headers = { "Cache-Control": "no-store" };
+    const count = clampCount(new URL(request.url).searchParams.get("count")); // 1..24, default 24
+    if (request.method !== "GET") return Response.json(fallback(count), { headers });
+    try {
+      const key = process.env.GEMINI_API_KEY;
+      if (!key) return Response.json(fallback(count), { headers });
+      const r = await fetch(GEMINI_URL, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": key,
+          "Api-Revision": "2026-05-20",
+        },
+        body: JSON.stringify({
+          model: GEMINI_MODEL,
+          input: buildPrompt(count),
+          store: false, // stateless: no server-side interaction retention
+          response_format: { type: "text", mime_type: "application/json", schema: CARD_SCHEMA },
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!r.ok) return Response.json(fallback(count), { headers });
+      const parsed = validate(extractJson(interactionText(await r.json())), count); // throws on bad shape
+      return Response.json({ cards: parsed, source: "ai", generatedAt: Date.now() }, { headers });
+    } catch {
+      return Response.json(fallback(count), { headers }); // timeout, 429, malformed JSON, network
+    }
+  },
+};
 ```
 
-- `fallback()` returns `{ cards: LOCAL_DECK.slice(0, count), source: "fallback", generatedAt }`.
+- `interactionText(body)`: the Interactions REST response is
+  `{ id, status, steps: [{ type: "thought", … }, { type: "model_output", content: [{ type: "text", text: "…" }] }] }`.
+  Concatenate `.text` from `steps` where `type === "model_output"` → `content[]` where
+  `type === "text"`. Then `extractJson()` parses/strips fences and `validate()` checks the shape.
+- **OpenRouter variant** (only if `GEMINI_API_KEY` is absent and `OPENROUTER_API_KEY` is set):
+  `POST https://openrouter.ai/api/v1/chat/completions` with `Authorization: Bearer <key>` and
+  `response_format: { type: "json_schema", json_schema: { name: "cards", strict: true, schema: CARD_SCHEMA } }`;
+  read `choices[0].message.content` and pass it through the same `extractJson()` + `validate()`.
+  Same 4 s timeout, same 200/fallback behavior. (PRD §9 Q1 — provider is chosen by whichever key exists.)
+- `fallback(count)` returns `{ cards: LOCAL_DECK.slice(0, count), source: "fallback", generatedAt }`.
 - `LOCAL_DECK` is imported from `src/data/localFallback.ts` (plain TS data, no browser APIs), so the
   server always has the same deck the client ships.
 - Prompt: *"Return JSON: an array of `count` objects `{app, sender, text, priority, tone}`. Fictional
   short notification messages for a student developer trying to focus before a deadline. `app` from
   [whitelist]; `priority` `must-handle` or `can-ignore`; `tone` from [enums]; `text` ≤ 90 chars;
   no HTML, no real names, no personal data. Mix ~35% must-handle. Output JSON only."*
-  Set provider JSON mode (`response_mime_type: application/json` for Gemini; `response_format` for
-  OpenRouter) — exact field is provider-specific, confirm with the key you have (PRD §9 Q1).
-- `validate()` strips control chars, enforces enums/whitelist/length caps, dedupes ids, caps at
-  `count` (1–24). Reject the whole batch on any bad item → fallback.
+- Gemini's constrained decoding enforces types/enums but **not** `minLength`/`maxLength` (and
+  ignores some other JSON Schema keywords) → `validate()` in code is mandatory: strip control chars,
+  enforce whitelist/enums/length caps, dedupe ids, cap at `count` (1–24), reject the whole batch on
+  any bad item → fallback.
 - **Every** response is `200` with `{cards, source, generatedAt}`; no 5xx, no CORS (same-origin),
-  no cookies, no logging of card text.
+  no cookies, no logging of card text. Rate limits are per Google Cloud project; free-tier
+  `429 RESOURCE_EXHAUSTED` is expected occasionally and lands on the fallback deck.
 
 ### Client (`src/lib/deck.ts`)
 

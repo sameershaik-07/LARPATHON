@@ -1,9 +1,9 @@
 # ⚡ TABSTORM — Survive the Notification Flood
 
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Vercel](https://img.shields.io/badge/Vercel-Serverless-000000?logo=vercel&logoColor=white)](https://vercel.com/)
 
 > **LARPATHON 2026 — "Turn Your Real Problem Into a Playable Game"**
@@ -66,7 +66,7 @@ The problem statement's own example (Sricharan's commute) is a three-column tabl
 ```mermaid
 flowchart TD
     subgraph Browser["Browser (no login, no assets to load)"]
-        UI["React 18 + Tailwind: Start / HUD / Game Over"]
+        UI["React 19 + Tailwind 4: Start / HUD / Game Over"]
         Canvas["HTML5 canvas + requestAnimationFrame<br/>falling cards, particles, bars"]
         Audio["Web Audio API oscillators<br/>beep / click / siren / combo"]
         Deck["src/lib/deck.ts<br/>LOCAL_DECK + background AI swap"]
@@ -343,19 +343,18 @@ After the first deploy: `curl -s "$URL/api/ai?count=4"` must return HTTP 200 wit
 
 ## 💻 Local Setup Guide
 
-Prerequisites: **Node 20+**, npm, git. No database, no cloud account, no API key needed to play.
+Prerequisites: **Node 22+** (current LTS), npm, git. No database, no cloud account, no API key needed to play.
 
 ```bash
-# 1. Scaffold (in the NEW public repo)
+# 1. Scaffold (Vite 8.4 template: React 19.3, TS ~7.1, oxlint)
 npm create vite@latest . -- --template react-ts
 npm i
-npm i -D tailwindcss@3 postcss autoprefixer vitest
-npx tailwindcss init -p
+npm i tailwindcss @tailwindcss/vite      # Tailwind 4.3
+npm i -D vitest                          # 5.1
 
-# 2. Scripts to add to package.json
-#   "typecheck": "tsc --noEmit",
-#   "test": "vitest run",
-#   "build": "tsc -b && vite build"   (Vite template default)
+# 2. Config: vite.config.ts -> plugins: [react(), tailwindcss()]
+#    src/index.css       -> @import "tailwindcss";
+#    package.json scripts -> add "typecheck": "tsc -b", "test": "vitest run"
 
 # 3. Run
 npm run dev            # http://localhost:5173 — Start Screen instantly
@@ -367,7 +366,7 @@ npm run build
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Vite dev server (HMR). `/api/ai` is **not** served here → game plays on the local deck by design |
-| `npm run typecheck` | `tsc --noEmit`, strict, zero-`any` |
+| `npm run typecheck` | `tsc -b` over the template's project references, strict, zero-`any` |
 | `npm test` | `vitest run` on `src/game/rules.ts` and `src/game/waves.ts` |
 | `npm run build` | Production bundle → Vercel static output |
 | `vercel dev` | Optional: exercises `api/ai.ts` locally (needs the secret in `.env.local`, gitignored) |
@@ -395,12 +394,12 @@ never the ability to play.
 
 ```text
 index.html                     Vite entry
-package.json                   scripts: dev / typecheck / test / build
-vite.config.ts tsconfig*.json  strict TS
-tailwind.config.js             content: ./index.html, ./src/**/*.{ts,tsx}
-postcss.config.js vercel.json  Tailwind pipeline / SPA fallback
+package.json                   scripts: dev / build / lint / preview / typecheck / test
+vite.config.ts                 react() + tailwindcss() plugins
+tsconfig*.json                 strict TS (template default ~7.1)
+vercel.json                    SPA fallback only (must not swallow /api/*)
 src/main.tsx src/App.tsx       React shell (Start / HUD / Game Over)
-src/index.css                  Tailwind directives + a few neon utility classes
+src/index.css                  @import "tailwindcss"; + a few neon utility classes
 src/game/state.ts              Card, GameState, constants, initial state
 src/game/rules.ts              PURE: resolve(), progress(), scoring(), waveAt()
 src/game/loop.ts               rAF fixed timestep + accumulator

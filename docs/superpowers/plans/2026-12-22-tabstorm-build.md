@@ -9,7 +9,7 @@ built on Vite + React + TS + Tailwind, canvas rAF, Web Audio oscillators, and on
 
 **Architecture:** React overlays (Start / HUD / Game Over) + one canvas simulation in a mutable ref;
 pure `rules.ts` math; local deck starts the game; AI deck refresh is a background fetch.
-**Tech stack:** Vite 6, React 18.3, TS 5.6 strict, Tailwind 3.4, vitest, Vercel serverless.
+**Tech stack:** Vite 8.4, React 19.3, TS ~7.1 strict, Tailwind 4.3 (`@tailwindcss/vite`), vitest 5, Vercel serverless.
 **Specs:** `docs/PRD.md` (FR-01…FR-207), `docs/SRS.md` (§3–§10), `DESIGN.md` (screens/feel/audio),
 `docs/HACKATHON_GUIDE.md` (F1–F4, B1–B5).
 
@@ -36,32 +36,40 @@ pure `rules.ts` math; local deck starts the game; AI deck refresh is a backgroun
 
 ### Task 1: Repo, scaffold, and deploy hello-world first
 
-**Files:** new public GitHub repo (created after 11:45 AM IST today), `package.json`,
-`vite.config.ts`, `tsconfig*.json`, `tailwind.config.js`, `postcss.config.js`, `src/index.css`,
-`vercel.json`, `.gitignore`, `.env.example`.
+**Files:** `package.json`, `vite.config.ts`, `tsconfig*.json`, `src/index.css`, `vercel.json`,
+`.gitignore`, `.env.example`. (Public repo `sameershaik-07/LARPATHON` already exists — created
+12:15 PM IST, docs pushed on `main`.)
 
-- [ ] **Step 1: Create repo.** GitHub → New → public, name e.g. `TABSTORM`. Note the URL.
-- [ ] **Step 2: Scaffold.**
+- [ ] **Step 1: Repo.** Already created: `https://github.com/sameershaik-07/LARPATHON` (public,
+  `main`). No new repo needed.
+- [ ] **Step 2: Scaffold into the existing repo.** The repo already holds docs, `.git`, `.opencode`,
+  `.agents` — `npm create vite@latest .` in place would prompt to overwrite. Scaffold in a temp dir
+  and copy the template files in:
   ```bash
-  npm create vite@latest . -- --template react-ts
+  npm create vite@latest /tmp/tabstorm-scaffold -- --template react-ts
+  cp -r /tmp/tabstorm-scaffold/. .        # template: Vite 8.4, React 19.3, TS ~7.1, oxlint
+  rm -rf /tmp/tabstorm-scaffold
   npm i
-  npm i -D tailwindcss@3 postcss autoprefixer vitest
-  npx tailwindcss init -p
+  npm i tailwindcss @tailwindcss/vite     # Tailwind 4.3
+  npm i -D vitest                         # 5.1
   ```
-- [ ] **Step 3: Config.** `tailwind.config.js` → `content: ["./index.html", "./src/**/*.{ts,tsx}"]`;
-  `src/index.css` → `@tailwind base; @tailwind components; @tailwind utilities;` + neon utility
-  classes from `DESIGN.md` §4. `.gitignore` → add `.env*`, `!.env.example`. `.env.example` →
-  `GEMINI_API_KEY=` (name only).
+  Keep our `README.md`, `AGENTS.md`, `docs/`, `.gitignore`, `.env.example` (skip any template
+  `README.md` / `.gitignore` copies; merge `.gitignore` entries instead).
+- [ ] **Step 3: Config.** `vite.config.ts` → `plugins: [react(), tailwindcss()]` (import
+  `tailwindcss from "@tailwindcss/vite"`). `src/index.css` → `@import "tailwindcss";` + neon utility
+  classes from `DESIGN.md` §4. No `tailwind.config.js` / `postcss.config.js` in Tailwind 4.
   `vercel.json` → `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`.
-- [ ] **Step 4: Scripts.** Add `"typecheck": "tsc --noEmit"` and `"test": "vitest run"` to
-  `package.json`.
+- [ ] **Step 4: Scripts.** Template ships `dev`, `build` (`tsc -b && vite build`), `lint` (`oxlint`),
+  `preview`. Add `"typecheck": "tsc -b"` and `"test": "vitest run"` to `package.json`.
 - [ ] **Step 5: Deploy early to de-risk.**
   ```bash
-  git init && git add . && git commit -m "feat: scaffold TABSTORM"
-  git push -u origin main
+  git add -A && git commit -m "feat: scaffold TABSTORM on Vite 8 + Tailwind 4"
+  git push origin main
   ```
-  Vercel → Import → Deploy (no env var yet). Confirm the Vite starter loads at the live URL.
-- [ ] **Step 6: Verify.** `npm run typecheck && npm run build`; open live URL in incognito.
+  Vercel → Import `sameershaik-07/LARPATHON` → Deploy (no env var yet). Confirm the Vite starter
+  loads at the live URL. (Or `vercel link && vercel deploy --prod` with the CLI.)
+- [ ] **Step 6: Verify.** `npm run typecheck && npm run build`; open live URL in incognito;
+  `curl -s "$URL/api/ai?count=4"` → 404 until Task 9 (expected).
 
 ---
 
@@ -193,12 +201,19 @@ pure `rules.ts` math; local deck starts the game; AI deck refresh is a backgroun
 
 **Files:** `api/ai.ts`, `src/lib/deck.ts`, `docs/API_KEYS.md` (checklist), `Status.md`.
 
-- [ ] **Step 1:** `api/ai.ts` per SRS §7: GET-only handler, `clampCount` (1–24, default 24),
-  `process.env.GEMINI_API_KEY ?? OPENROUTER_API_KEY` (fallback deck if missing), provider fetch with
-  `AbortSignal.timeout(4000)`, JSON-mode prompt (Gemini `response_mime_type` / OpenRouter
-  `response_format` — confirm field for your key), `validate()` whitelist/length/enum/sanitize, whole
-  handler in try/catch, `Cache-Control: no-store`, **always 200** with `{cards, source, generatedAt}`.
-  `fallback()` = `{cards: LOCAL_DECK.slice(0,count), source:"fallback", generatedAt:Date.now()}`.
+- [ ] **Step 1:** `api/ai.ts` per SRS §7: Vercel standalone function with the Web-standard
+  `export default { async fetch(request: Request): Promise<Response> }` (not `(req, res)`),
+  GET-only, `clampCount` from `new URL(request.url).searchParams` (1–24, default 24),
+  `process.env.GEMINI_API_KEY` (else `OPENROUTER_API_KEY`, else fallback), Gemini **Interactions
+  API** `POST https://generativelanguage.googleapis.com/v1beta/interactions` with headers
+  `x-goog-api-key`, `Api-Revision: 2026-05-20`, body `{model:"gemini-helium", input, store:false,
+  response_format:{type:"text", mime_type:"application/json", schema:CARD_SCHEMA}}`, read text from
+  `steps[type=model_output].content[type=text].text`, `AbortSignal.timeout(4000)`, `validate()`
+  whitelist/length/enum/sanitize, whole handler in try/catch, `Cache-Control: no-store`, **always
+  200** with `{cards, source, generatedAt}`. `fallback(count)` =
+  `{cards: LOCAL_DECK.slice(0,count), source:"fallback", generatedAt:Date.now()}`.
+  Import `LOCAL_DECK` from `../src/data/localFallback` (outside `api/` — Vercel deploys each
+  `api/*.ts` as its own function).
 - [ ] **Step 2:** `deck.ts`: `loadDeck()` starts on `LOCAL_DECK`; one background
   `fetch('/api/ai?count=24', {signal: AbortSignal.timeout(5000)})`; on valid `source:"ai"` swap
   card text for the next wave and set `deckSource`; on any error keep local and show `deck: local`.

@@ -19,7 +19,7 @@ designed to return HTTP 200 with the local deck, so the game cannot freeze on ju
 | R-2 | Start Screen awaits the AI call → judge sees a spinner/freeze | 🔴 | Game starts synchronously on `LOCAL_DECK`; fetch is background-only, 5 s timeout, once | First frame < 16 ms after Play; throttle network to offline → still playable |
 | R-3 | AI 429 / cold start / no key → 5xx or hang | 🔴 | `AbortSignal.timeout(4000)` server, `5000` client; whole handler in try/catch → `200 {source:"fallback"}` | Unset key, force 429, force timeout: all return 200 with `source` |
 | R-4 | `/api/ai` 404 on Vercel (wrong location or SPA rewrite swallows it) | 🟠 | Function at repo-root `api/ai.ts`; `vercel.json` SPA fallback must not match `/api/*` | `curl "$URL/api/ai?count=4"` → 200 with `source` after first deploy |
-| R-5 | Malformed / prompt-injected AI output | 🟠 | JSON-mode prompt; `validate()` whitelists `app`, caps lengths, strips control chars, rejects whole batch on any bad item; AI text is data, rendered as text only | Inject HTML/control chars/long text in a mock response → fallback deck used, no DOM injection |
+| R-5 | Malformed / prompt-injected AI output | 🟠 | Structured-output prompt (`response_format` + JSON Schema); `validate()` whitelists `app`, caps lengths, strips control chars, rejects whole batch on any bad item; AI text is data, rendered as text only | Inject HTML/control chars/long text in a mock response → fallback deck used, no DOM injection |
 | R-6 | Retry storm / duplicate fetches on every wave | 🟡 | One in-flight fetch per round, no retries, `Cache-Control: no-store` | Network panel shows exactly one `/api/ai` request |
 | R-7 | `api/ai.ts` accidentally imports browser runtime code | 🟡 | Only type-only imports from `src/game/state.ts` and plain data from `src/data/localFallback.ts` | Build + function runtime logs clean on Vercel |
 | R-8 | Local deck too small or unbalanced (all must-handle / all noise) | 🟡 | ≥40 hand-written cards, ~35% must-handle, all 8 apps represented, no PII | Two full offline rounds playable; both win and lose reachable |
@@ -42,8 +42,11 @@ designed to return HTTP 200 with the local deck, so the game cannot freeze on ju
 ## 4. Known limitations (state honestly in the demo)
 
 - AI text is cosmetic flavor; game mechanics never depend on the provider.
-- Provider-specific JSON-mode field (`response_mime_type` vs `response_format`) must be confirmed
-  for whichever key is available (PRD §9 Q1); a mismatch degrades to the fallback deck, not a crash.
+- Provider choice follows whichever key exists (PRD §9 Q1). Gemini uses the Interactions API
+  (`response_format: {type:"text", mime_type:"application/json", schema}`); OpenRouter uses
+  `response_format: {type:"json_schema", ...}`. A provider mismatch or schema rejection degrades to
+  the fallback deck, not a crash. Gemini's constrained decoding does not enforce `minLength`/
+  `maxLength` — `validate()` in `api/ai.ts` must enforce them in code.
 - Vercel Hobby cold starts may exceed the 4 s server timeout occasionally; this yields local text,
   which is the intended design.
 - No rate limiting on `/api/ai` beyond provider limits; one fetch per round makes abuse irrelevant

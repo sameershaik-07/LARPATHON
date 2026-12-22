@@ -22,18 +22,23 @@ affects behavior, update `docs/PRD.md` / `docs/SRS.md` in the same step.
 
 | Task | Command |
 |---|---|
-| Scaffold | `npm create vite@latest . -- --template react-ts` |
-| Deps | `npm i && npm i -D tailwindcss@3 postcss autoprefixer vitest` |
-| Tailwind init | `npx tailwindcss init -p` |
+| Scaffold | `npm create vite@latest . -- --template react-ts` (Vite 8.4, React 19.3, TS ~7.1) |
+| Deps | `npm i && npm i tailwindcss @tailwindcss/vite && npm i -D vitest` |
+| Tailwind 4 wiring | `tailwindcss()` in `vite.config.ts`; `@import "tailwindcss";` in `src/index.css` (no config files) |
 | Dev server | `npm run dev` (http://localhost:5173) |
-| Typecheck | `npm run typecheck` (`tsc --noEmit`) |
+| Typecheck | `npm run typecheck` (`tsc -b` — template uses solution-style project references) |
 | Unit tests | `npm test` (`vitest run`, pure rules only) |
 | Production build | `npm run build` |
 | Test serverless locally | `vercel dev` (optional; needs gitignored `.env.local`) |
 | Deploy smoke | `curl -s "$URL/api/ai?count=4"` → 200 with `source` field |
 | Create + push repo | `git init && git add . && git commit -m "feat: TABSTORM playable game" && git push -u origin main` |
 
-Add `typecheck` and `test` scripts to `package.json`; the Vite template does not ship them.
+Add `typecheck` and `test` scripts to `package.json`; the Vite template ships `dev`, `build`, `lint`
+(`oxlint`), `preview` only.
+
+Installed tooling (see §8): `vercel` CLI, `playwright-cli` (+ skills), project skills in
+`.agents/skills/`, Vercel plugin, and MCPs in `opencode.json` (Context7, Gemini Docs, Vercel, GitHub,
+Chrome DevTools).
 
 ## 3. Architecture invariants (never violate)
 

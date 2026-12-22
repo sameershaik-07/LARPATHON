@@ -54,7 +54,9 @@ update `docs/PRD.md` / `docs/SRS.md` in the same step.
 
 ## 5. Known blockers / watch items
 
-- Provider-specific JSON-mode field differs between Gemini and OpenRouter (PRD §9 Q1); pick based on
-  the available key. A mismatch degrades to the fallback deck, never a crash.
+- Provider choice follows the available key (PRD §9 Q1): Gemini uses the Interactions API
+  (`response_format: {type:"text", mime_type:"application/json", schema}`), OpenRouter uses
+  `response_format: {type:"json_schema", ...}`. A mismatch degrades to the fallback deck, never a
+  crash. Gemini does not enforce `minLength`/`maxLength` — `validate()` must.
 - Browser/MCP automation for GitHub pages was offline in this session; repo facts were verified via
   `git clone`, `git ls-remote` and the GitHub REST API instead.
